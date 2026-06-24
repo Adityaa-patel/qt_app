@@ -1,0 +1,2 @@
+// extracted by mini-css-extract-plugin
+export default {"button":"FooterButton_button__RxIx9","dimmedButton":"FooterButton_dimmedButton__9rSl9","disabledButton":"FooterButton_disabledButton__8h4Ln","highlightButton":"FooterButton_highlightButton__U1kCF","roundPickerButton":"FooterButton_roundPickerButton__t7RKl","roundPickerSplitterButton":"FooterButton_roundPickerSplitterButton__7iJ+H","buttonActivated":"FooterButton_buttonActivated__2zU3X","colorButton":"FooterButton_colorButton__u7dmb","playButton":"FooterButton_playButton__3PHeM"};

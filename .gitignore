@@ -1,0 +1,46 @@
+# CMake & Build artifacts
+build/
+CMakeFiles/
+CMakeCache.txt
+Makefile
+cmake_install.cmake
+CS2Lens
+CS2Lens_autogen/
+*.o
+*.a
+*.so
+*.dylib
+
+# Application Data & Media
+demos/
+extracted_match_data/
+tmp_folder/
+diagnostic_output/
+screenshot/
+*.dem
+*.db
+*.sqlite
+*.json
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+venv/
+.venv/
+
+# IDE & Editor files
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+CMakeLists.txt.user
+
+# Mac/OS
+.DS_Store
+
+# Temporary Test Binaries
+test_heatmap
+test_heatmap_math

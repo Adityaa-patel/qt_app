@@ -1,0 +1,2 @@
+// extracted by mini-css-extract-plugin
+export default {"dropzone":"UploadDropZone_dropzone__MBMy+","dropzone_disabled":"UploadDropZone_dropzone_disabled__6eQE9","is-drag-active":"UploadDropZone_is-drag-active__7I0iZ","error":"UploadDropZone_error__NT5FB"};
