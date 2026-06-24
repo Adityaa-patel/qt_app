@@ -3,6 +3,7 @@
 #include <QPixmap>
 #include <QDebug>
 #include "mainwindow.h"
+#include "AppPaths.h"
 
 int main(int argc, char *argv[]) {
     QApplication app(argc, argv);
@@ -24,7 +25,7 @@ int main(int argc, char *argv[]) {
     if (takeScreenshot) {
         QTimer::singleShot(3000, [&window]() {
             QPixmap pixmap = window.grab();
-            QString path = "/home/useryay/Projects/scrap/src_code/src/qt_app/build/screenshot.png";
+            QString path = AppPaths::screenshotPath();
             if (pixmap.save(path)) {
                 qDebug() << "Auto-screenshot saved to" << path;
             } else {

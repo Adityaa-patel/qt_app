@@ -1,5 +1,6 @@
 #include "MapGraphicsView.h"
 #include "HeatmapGraphicsItem.h"
+#include "AppPaths.h"
 #include "PlayerGraphicsItem.h"
 #include <QCoreApplication>
 #include <QDir>
@@ -40,7 +41,7 @@ void MapGraphicsView::updateMap(const QString &mapName, bool isUpperView,
     qDeleteAll(m_playerItems);
     m_playerItems.clear();
 
-    QString basePath = "/home/useryay/Projects/scrap/src_code/src/qt_app/map/";
+    QString basePath = AppPaths::mapDir() + "/";
     QString upperPath = basePath + mapName + "_radar_psd.png";
 
     upperMapItem->setPixmap(QPixmap(upperPath));

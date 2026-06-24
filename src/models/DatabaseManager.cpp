@@ -1,4 +1,5 @@
 #include "DatabaseManager.h"
+#include "AppPaths.h"
 #include <QSqlQuery>
 #include <QSqlError>
 #include <QVariant>
@@ -256,7 +257,7 @@ void DatabaseManager::runExtractionAndScan(const QString &demosDir, const QStrin
     QProcess process;
     process.setProgram("python3");
     QStringList args;
-    args << "/home/useryay/Projects/scrap/src_code/src/qt_app/extract_demo.py" 
+    args << AppPaths::extractDemoScript() 
          << demosDir 
          << outputDir;
     process.setArguments(args);
@@ -290,7 +291,7 @@ void DatabaseManager::runExtractionAndScan(const QString &demosDir, const QStrin
 }
 
 void DatabaseManager::scanExtractedData() {
-    QDir extractedDir("/home/useryay/Projects/scrap/src_code/src/qt_app/extracted_match_data");
+    QDir extractedDir(AppPaths::extractedDataDir());
     
     QDirIterator it(extractedDir.absolutePath(), QStringList() << "round_1.json", QDir::Files, QDirIterator::Subdirectories);
     

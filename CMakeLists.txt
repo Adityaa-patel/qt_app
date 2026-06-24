@@ -72,6 +72,12 @@ target_include_directories(${PROJECT_NAME} PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/src/models
 )
 
+# Pass the project root directory as a compile definition so source code
+# can resolve data paths relative to the project rather than using hardcoded paths.
+target_compile_definitions(${PROJECT_NAME} PRIVATE
+    PROJECT_ROOT_DIR="${CMAKE_SOURCE_DIR}"
+)
+
 target_link_libraries(${PROJECT_NAME}
     Qt6::Core
     Qt6::Gui

@@ -1,5 +1,6 @@
 #include "MatchesFilterWidget.h"
 #include "DatabaseManager.h"
+#include "AppPaths.h"
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -64,8 +65,8 @@ void MatchesFilterWidget::createUI() {
         m_statusLabel->setStyleSheet("color: #ffaa00; font-size: 11px;");
         
         DatabaseManager::instance().runExtractionAndScan(
-            "/home/useryay/Projects/scrap/src_code/src/qt_app/demos",
-            "/home/useryay/Projects/scrap/src_code/src/qt_app/extracted_match_data",
+            AppPaths::demosDir(),
+            AppPaths::extractedDataDir(),
             [this](const QString& status) {
                 m_statusLabel->setText(status);
                 QCoreApplication::processEvents();

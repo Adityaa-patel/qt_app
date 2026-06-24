@@ -1,5 +1,6 @@
 #include "mainwindow.h"
 #include "models/DatabaseManager.h"
+#include "AppPaths.h"
 #include "models/AnalyticsWorker.h"
 #include <QVBoxLayout>
 #include <QHBoxLayout>
@@ -27,7 +28,7 @@ MainWindow::MainWindow(QWidget *parent)
     
     statusBar()->showMessage("Initializing...");
 
-    QString dbPath = "/home/useryay/Projects/scrap/src_code/src/qt_app/tmp_folder/cs2_demoo.db";
+    QString dbPath = AppPaths::dbPath();
     auto& dbManager = DatabaseManager::instance();
     if (dbManager.initialize(dbPath)) {
         dbManager.scanExtractedData();
@@ -37,9 +38,9 @@ MainWindow::MainWindow(QWidget *parent)
         m_extractionProcess = new QProcess(this);
         m_extractionProcess->setProgram("python3");
         m_extractionProcess->setArguments({
-            "/home/useryay/Projects/scrap/src_code/src/qt_app/extract_demo.py",
-            "/home/useryay/Projects/scrap/src_code/src/qt_app/demos",
-            "/home/useryay/Projects/scrap/src_code/src/qt_app/extracted_match_data"
+            AppPaths::extractDemoScript(),
+            AppPaths::demosDir(),
+            AppPaths::extractedDataDir()
         });
 
         connect(m_extractionProcess, &QProcess::readyReadStandardOutput, this, [this]() {
@@ -289,7 +290,7 @@ void MainWindow::onRoundSelected(const QString &matchId, int roundNum) {
     if (query.exec() && query.next()) {
         QString filePath = query.value(0).toString();
         QString mapName = query.value(1).toString();
-        QString basePath = "/home/useryay/Projects/scrap/src_code/src/qt_app/extracted_match_data/";
+        QString basePath = AppPaths::extractedDataDir() + "/";
 
         QString extractedFolder = filePath;
         if (extractedFolder.endsWith(".dem")) {
@@ -341,7 +342,7 @@ void MainWindow::onRunAnalyticsRequested(const QString &matchId, const QVector<i
         extractedFolder = extractedFolder.chopped(4);
     }
 
-    QString basePath = "/home/useryay/Projects/scrap/src_code/src/qt_app/extracted_match_data/";
+    QString basePath = AppPaths::extractedDataDir() + "/";
     QStringList jsonPaths;
     for (int r : rounds) {
         jsonPaths.append(basePath + extractedFolder + QString("/round_%1.json").arg(r));
