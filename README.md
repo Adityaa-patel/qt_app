@@ -1,3 +1,12 @@
+AI GENERATED BS, NOW I AM TRYING TO UNDERSTAND WTF IS GOING ON AND WORK ON IT ONE MY OWN 
+
+THIS REPO IS HERE ONLY FOR FREE DEEPWIKI
+
+
+
+
+
+
 # CS2Demoo
 
 CS2Demoo is a professional-grade CS2 (Counter-Strike 2) replay viewer and advanced analytics engine built with C++/Qt and Python.
