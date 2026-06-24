@@ -30,7 +30,7 @@ const CheckoutSuccess = () => {
         </Row>
         <Row className={styles.myrow}>
           <Col>
-            <p>There may be a short lag in the processing of your subscription. If the problem persists, please <a href="https://cs2lens.com/support">contact</a> us immediately.</p>
+            <p>There may be a short lag in the processing of your subscription. If the problem persists, please <a href="https://cs2demoo.com/support">contact</a> us immediately.</p>
           </Col>
         </Row>
         <Row className={styles.myrow}>

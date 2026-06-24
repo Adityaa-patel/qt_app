@@ -1122,7 +1122,7 @@ export const team_logos = [
   'cs-nightmares',
   'cs-uw',
   'cs2antitalents',
-  'cs2lens-logo-v2',
+  'cs2demoo-logo-v2',
   'cs2news',
   'cs2team',
   'csde-cantera',

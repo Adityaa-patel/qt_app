@@ -4,8 +4,8 @@ CMakeFiles/
 CMakeCache.txt
 Makefile
 cmake_install.cmake
-CS2Lens
-CS2Lens_autogen/
+CS2Demoo
+CS2Demoo_autogen/
 *.o
 *.a
 *.so

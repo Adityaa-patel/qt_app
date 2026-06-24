@@ -1,5 +1,5 @@
 /**
- * Utility functions for interacting with the CS2 Lens ML API
+ * Utility functions for interacting with the CS2 Demoo ML API
  */
 
 interface TickPrediction {

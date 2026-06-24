@@ -13,7 +13,7 @@
 
 DemoListWidget::DemoListWidget(QWidget *parent)
     : QWidget(parent),
-      m_settings(new QSettings("CS2Lens", "CS2Analytics", this))
+      m_settings(new QSettings("CS2Demoo", "CS2Analytics", this))
 {
     createUI();
     loadFolderPathFromSettings();

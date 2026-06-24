@@ -1,6 +1,6 @@
-# CS2Lens
+# CS2Demoo
 
-CS2Lens is a professional-grade CS2 (Counter-Strike 2) replay viewer and advanced analytics engine built with C++/Qt and Python.
+CS2Demoo is a professional-grade CS2 (Counter-Strike 2) replay viewer and advanced analytics engine built with C++/Qt and Python.
 
 ## Features
 - **Advanced Match Analytics**: Implements a complete sabermetrics pipeline to measure economy-adjusted K-Pts, Round Swing ($\Delta P$), and Survival Ratings.
@@ -31,6 +31,6 @@ CS2Lens is a professional-grade CS2 (Counter-Strike 2) replay viewer and advance
 ### Running
 Launch the compiled binary from the `build` directory:
 ```bash
-./CS2Lens
+./CS2Demoo
 ```
 The application will automatically call the Python demo parser to parse any new matches, load the extracted data into SQLite, and render the analytics dashboard.

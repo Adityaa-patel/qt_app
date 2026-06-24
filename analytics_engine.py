@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-analytics_engine.py - CS2Lens Advanced Sabermetrics & ML Pipeline
+analytics_engine.py - CS2Demoo Advanced Sabermetrics & ML Pipeline
 Build V1.0 - Predictive Win Share and Markov-Chain Probability Engines
 """
 
@@ -256,7 +256,7 @@ class MLPredictor:
 
 
 if __name__ == "__main__":
-    print("CS2Lens Analytics Engine V1.0 initialized.")
+    print("CS2Demoo Analytics Engine V1.0 initialized.")
     # Test Economy Engine
     print(f"AWP tier: {EconomyEngine.classify_weapon_tier('awp')}")
     print(f"AK-47 tier: {EconomyEngine.classify_weapon_tier('ak47')}")

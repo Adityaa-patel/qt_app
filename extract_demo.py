@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Extract player positions and round data from a CS2 .dem file
-into per-round JSON files compatible with the CS2 Lens Qt app.
+into per-round JSON files compatible with the CS2 Demoo Qt app.
 
 Usage: python3 extract_demo.py <demo_file.dem> [output_dir]
 """

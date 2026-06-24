@@ -9,7 +9,7 @@ const CustomerInformation: React.FC = () => {
     <Container className={styles.container}>
       <Row style={{ marginBottom: 8 }}>
         <Col style={{ position: 'relative', left: '-8px' }}>
-          <img src="/promo/cs2lens-logo-v2-icon-dark-transparent-128.png" style={{ width: 28, height: 28, marginLeft: '7px', marginRight: '6px' }} />
+          <img src="/promo/cs2demoo-logo-v2-icon-dark-transparent-128.png" style={{ width: 28, height: 28, marginLeft: '7px', marginRight: '6px' }} />
           <span className="logo-large logo-csgo">CS2</span>
           <span className="logo-large logo-lens">LENS</span>
         </Col>
@@ -17,7 +17,7 @@ const CustomerInformation: React.FC = () => {
       <hr />
       <Row>
         <Col>
-          <p className={styles.text}>CS2lens.com is a comprehensive Counter-Strike match analytics service.</p>
+          <p className={styles.text}>CS2demoo.com is a comprehensive Counter-Strike match analytics service.</p>
           <p className={styles.text}>Designed with coaches and players in mind, it enables in-depth analysis of matches to facilitate game strategy development and skill improvement.</p>
         </Col>
       </Row>
@@ -51,7 +51,7 @@ const CustomerInformation: React.FC = () => {
       <Row>
         <Col>
           <h2 className={styles.subtitle}>Company Information</h2>
-          <p className={styles.text}>The cs2lens.com service is a product of Juhakiili Oy, a company registered and operating from Finland.</p>
+          <p className={styles.text}>The cs2demoo.com service is a product of Juhakiili Oy, a company registered and operating from Finland.</p>
           <p className={styles.text}>Juhakiili Oy<br />Välilausteentie 9, 21350 Ilmarinen, Finland<br />FIFPRO.2398119-8</p>
         </Col>
       </Row>

@@ -35,7 +35,7 @@ const TeamPicker = ({ isOpen, selectedTeam, wideMode, canSelectAny, label, btnCl
       setTimeout(() => searchInputRef.current?.focus(), 100);
     }
     // Load recently selected teams from local storage with the new key
-    const storedRecentTeams = localStorage.getItem('cs2lens-recently-selected-teams');
+    const storedRecentTeams = localStorage.getItem('cs2demoo-recently-selected-teams');
     if (storedRecentTeams) {
       setRecentlySelectedTeams(JSON.parse(storedRecentTeams));
     }
@@ -113,7 +113,7 @@ const TeamPicker = ({ isOpen, selectedTeam, wideMode, canSelectAny, label, btnCl
       const updatedRecentTeams = [team, ...recentlySelectedTeams.filter(t => t !== team)].slice(0, 16);
       setRecentlySelectedTeams(updatedRecentTeams);
       // Save to local storage with the new key
-      localStorage.setItem('cs2lens-recently-selected-teams', JSON.stringify(updatedRecentTeams));
+      localStorage.setItem('cs2demoo-recently-selected-teams', JSON.stringify(updatedRecentTeams));
     }
   };
 
@@ -123,7 +123,7 @@ const TeamPicker = ({ isOpen, selectedTeam, wideMode, canSelectAny, label, btnCl
     event.stopPropagation();
     const updatedRecentTeams = recentlySelectedTeams.filter(team => team !== teamToRemove);
     setRecentlySelectedTeams(updatedRecentTeams);
-    localStorage.setItem('cs2lens-recently-selected-teams', JSON.stringify(updatedRecentTeams));
+    localStorage.setItem('cs2demoo-recently-selected-teams', JSON.stringify(updatedRecentTeams));
   };
 
   return (

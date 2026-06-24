@@ -5,7 +5,7 @@ export async function post_usage(event: string) {
     method: 'POST',
     body: JSON.stringify({
       'event': event,
-      'device_id': localStorage.getItem('cs2lens-deviceid'),
+      'device_id': localStorage.getItem('cs2demoo-deviceid'),
     }),
     headers: {
         'Content-Type': 'application/json'

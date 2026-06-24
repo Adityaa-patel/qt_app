@@ -18,7 +18,7 @@ MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent),
       m_replayManager(std::make_unique<ReplayManager>(this))
 {
-    setWindowTitle("CS2 Lens - Replay Viewer");
+    setWindowTitle("CS2 Demoo - Replay Viewer");
     setGeometry(100, 100, 1600, 900);
     
     createMenuBar();
@@ -28,7 +28,7 @@ MainWindow::MainWindow(QWidget *parent)
     statusBar()->showMessage("Initializing...");
 
     // Initialize SQLite metadata database
-    QString dbPath = "/home/useryay/Projects/scrap/src_code/src/qt_app/tmp_folder/cs2_lens.db";
+    QString dbPath = "/home/useryay/Projects/scrap/src_code/src/qt_app/tmp_folder/cs2_demoo.db";
     auto& dbManager = DatabaseManager::instance();
     if (dbManager.initialize(dbPath)) {
         // Fast: scan already-extracted JSON data immediately (instant)

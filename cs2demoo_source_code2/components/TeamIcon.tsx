@@ -52,7 +52,7 @@ const TeamIcon = ({name, flag, size, flagMargin, iconMargin, opacity} : {
     return <Icon 
       name={name}
       size={size}
-      url={`https://cs2lens-team-logos.s3.eu-west-1.amazonaws.com/${name}.png`}
+      url={`https://cs2demoo-team-logos.s3.eu-west-1.amazonaws.com/${name}.png`}
       shadowStrength={0.8}
       shadowDistance={1}
       margin={iconMargin ?? 10}

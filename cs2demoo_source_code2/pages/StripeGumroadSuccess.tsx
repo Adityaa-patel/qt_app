@@ -21,7 +21,7 @@ const StripeGumroadSuccess = () => {
         </Row>
         <Row className={styles.myrow}>
           <Col>
-            <p>Don't hesitate to <a href="https://cs2lens.com/support">contact</a> us with any questions.</p>
+            <p>Don't hesitate to <a href="https://cs2demoo.com/support">contact</a> us with any questions.</p>
           </Col>
         </Row>
         <Row className={styles.myrow}>

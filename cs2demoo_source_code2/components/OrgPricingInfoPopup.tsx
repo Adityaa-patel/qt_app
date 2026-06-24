@@ -14,7 +14,7 @@ const OrgPricingInfoPopup: React.FC<OrgPricingInfoPopupProps> = ({ onClose, show
       <CustomModalHeader hideCloseButton={false} />
       <div className={styles.content}>
         <p>
-          Starting <b>1st January 2025</b>, the pricing for CS2Lens org license will increase for both existing and new customers.
+          Starting <b>1st January 2025</b>, the pricing for CS2Demoo org license will increase for both existing and new customers.
         </p>
         <p>
           The new price will be <b>$79/month</b> (+VAT).
@@ -26,11 +26,11 @@ const OrgPricingInfoPopup: React.FC<OrgPricingInfoPopupProps> = ({ onClose, show
           As a reminder, your org license also covers <b>academy teams</b>, including their own admin account and upload database at no additional cost. <a href="/support">Contact us</a> if you’d like to get your academy team(s) set up.
         </p>
         <p>
-          Thank you for being part of CS2Lens. If you have any questions, feel free to reach out.
+          Thank you for being part of CS2Demoo. If you have any questions, feel free to reach out.
         </p>
         <p>
           Best regards,<br />
-          Juha Kiili / CS2Lens
+          Juha Kiili / CS2Demoo
         </p>
       </div>
     </Modal>

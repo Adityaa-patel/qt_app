@@ -300,7 +300,7 @@ export default function UpgradeInfo({ header, showButton, showTerms, maxWidth }:
               target="_blank"
               rel="noopener noreferrer"
               style={{ color: '#555', fontSize: '12px', textDecoration: 'none' }}>
-              About cs2lens.com
+              About cs2demoo.com
             </a>
           </Col>
         </Row>

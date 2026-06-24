@@ -7,7 +7,7 @@
 int main(int argc, char *argv[]) {
     QApplication app(argc, argv);
     
-    app.setApplicationName("CS2 Lens");
+    app.setApplicationName("CS2 Demoo");
     app.setApplicationVersion("1.0.0");
     
     MainWindow window;

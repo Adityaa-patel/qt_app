@@ -223,7 +223,7 @@ const Account = () => {
               <Col sm={12} className={styles.value} id="subscription">To <strong style={{ color: '#ccc' }}>reset password</strong>, please logout and click "Forgot password?" link in the login popup.</Col>
             </Row>
             <Row className={styles.valuerow} style={{ marginTop: '20px' }}>
-              <Col sm={12} className={styles.value} id="subscription">If you have any problems, please <a href="https://cs2lens.com/support">contact</a> us immediately.</Col>
+              <Col sm={12} className={styles.value} id="subscription">If you have any problems, please <a href="https://cs2demoo.com/support">contact</a> us immediately.</Col>
             </Row>
           </>}
           {isOrgAdmin() &&

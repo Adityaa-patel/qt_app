@@ -264,7 +264,7 @@ def main():
     os.makedirs(OUT_DIR, exist_ok=True)
 
     print("=" * 60)
-    print("CS2Lens Diagnostic Position Plotter")
+    print("CS2Demoo Diagnostic Position Plotter")
     print("=" * 60)
 
     do_calibrate = "--calibrate" in sys.argv

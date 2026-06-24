@@ -31,7 +31,7 @@ const CooldownPopup = () => {
     fetchFromApi(`/cooldown`, {
       method: 'POST',
       body: JSON.stringify({
-        device_id: localStorage.getItem('cs2lens-deviceid'),
+        device_id: localStorage.getItem('cs2demoo-deviceid'),
       }),
     })
     .then((response) => {
