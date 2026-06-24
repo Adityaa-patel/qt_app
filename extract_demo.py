@@ -328,7 +328,7 @@ def extract_demo(dem_path, output_dir):
         else:
             return base_team_num == 3  # team_num 3 was CT, now on T side
 
-    # ── Process Kill Events ──
+    #
     if "player_death" in events:
         df_death = events["player_death"]
         df_death = df_death.sort_values(by="tick").reset_index(drop=True)
@@ -375,7 +375,7 @@ def extract_demo(dem_path, output_dir):
             victim_is_t = is_player_t_side_in_round(victim, round_num) if victim else False
             attacker_is_t = is_player_t_side_in_round(attacker, round_num) if attacker else False
             
-            # ── Round Swing (ΔP) calculation ──
+            #
             state_before = {'t_alive': t_alive, 'ct_alive': ct_alive, 'bomb_planted': bomb_planted}
             
             if victim_is_t:
@@ -386,13 +386,13 @@ def extract_demo(dem_path, output_dir):
             state_after = {'t_alive': t_alive, 'ct_alive': ct_alive, 'bomb_planted': bomb_planted}
             dp = rs_calc.calculate_delta_p(state_before, state_after)
             
-            # ── Economy Tier Classification ──
+            #
             attacker_tier = eco_engine.classify_weapon_tier(weapon)
             victim_tier = 3  # Default assumption; we don't have victim weapon easily
             
             k_pts = eco_engine.get_duel_multiplier(attacker_tier, victim_tier, attacker_is_t)
             
-            # ── Credit Distribution (Module 2.3) ──
+            #
             abs_dp = abs(dp)
             attacker_dp_share = abs_dp * CREDIT_FINAL_BLOW
             assister_dp_share = 0.0
@@ -406,7 +406,7 @@ def extract_demo(dem_path, output_dir):
                 # Damage assist gets proportional share of remaining
                 assister_dp_share = abs_dp * (1.0 - CREDIT_FINAL_BLOW)
             
-            # ── Apply stats ──
+            #
             if victim:
                 stats[victim]["deaths"] += 1
                 # Eco death penalty: Tier 1/2 killed by Tier 5/6
@@ -454,7 +454,7 @@ def extract_demo(dem_path, output_dir):
                 # KAST: assister got an Assist this round
                 kast_rounds[assister].add(round_num)
             
-            # ── Trade Detection (Module 2.3) ──
+            #
             # If this kill happened within TRADE_WINDOW of a teammate's death, 
             # the dead teammate gets a "Traded" KAST credit
             if attacker and victim:
@@ -476,7 +476,7 @@ def extract_demo(dem_path, output_dir):
             if victim:
                 recent_deaths.append((tick, victim, round_num))
 
-    # ── Survival KAST ──
+    #
     # Players who survived a round (didn't die) get KAST credit for that round
     if "player_death" in events:
         df_death = events["player_death"]
@@ -493,7 +493,7 @@ def extract_demo(dem_path, output_dir):
                 if pname not in dead_this_round:
                     kast_rounds[pname].add(rnd)
 
-    # ── Process Damage for ADR ──
+    #
     if "player_hurt" in events:
         df_hurt = events["player_hurt"]
         for _, row in df_hurt.iterrows():
@@ -504,7 +504,7 @@ def extract_demo(dem_path, output_dir):
                     stats[attacker] = make_empty_stats()
                 stats[attacker]["dmg"] += int(dmg_health)
 
-    # ── Build final stats output ──
+    #
     final_stats = []
 
     for player, s in stats.items():

@@ -17,7 +17,7 @@ import os
 import sys
 from PIL import Image, ImageDraw
 
-# ── Map constants (current values from MapGraphicsView.cpp) ──────────────────
+# Map constants (current values from MapGraphicsView.cpp)
 MAP_CONSTANTS = {
     "de_mirage":   {"pos_x": -3230, "pos_y": 1713,  "scale": 5.0},
     "de_inferno":  {"pos_x": -2087, "pos_y": 3870,  "scale": 4.9},
@@ -127,7 +127,7 @@ def generate_diagnostic(match_name, map_name, positions):
     print(f"     On transparent:     {on_transparent:,} ({100*on_transparent/total:.1f}%)")
     print(f"     Out of image:       {out_of_image:,} ({100*out_of_image/total:.1f}%)")
 
-    # ── Image 1: Dots overlaid on radar ──────────────────────────────────────
+    # Image 1: Dots overlaid on radar
     overlay = radar_img.copy()
     draw = ImageDraw.Draw(overlay)
 
@@ -145,7 +145,7 @@ def generate_diagnostic(match_name, map_name, positions):
     overlay.save(overlay_path)
     print(f"     → Saved: {overlay_path}")
 
-    # ── Image 2: Dots on transparent background (shows pure positions) ───────
+    # Image 2: Dots on transparent background (shows pure positions)
     transparent = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     draw2 = ImageDraw.Draw(transparent)
 
@@ -161,7 +161,7 @@ def generate_diagnostic(match_name, map_name, positions):
     transparent.save(trans_path)
     print(f"     → Saved: {trans_path}")
 
-    # ── Image 3: Only positions that landed on TRANSPARENT (problem dots) ────
+    # Image 3: Only positions that landed on TRANSPARENT (problem dots)
     if on_transparent > 0 or out_of_image > 0:
         problem = radar_img.copy()
         draw3 = ImageDraw.Draw(problem)

@@ -11,7 +11,7 @@ import numpy as np
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import roc_auc_score, brier_score_loss
 
-# ── Module 1: Economy-Adjusted Event Engine ──────────────────────────────
+# Module 1: Economy-Adjusted Event Engine
 
 # Comprehensive weapon cost mapping covering all CS2 demo weapon names
 WEAPON_COSTS = {
@@ -131,7 +131,7 @@ class EconomyEngine:
         return 1.0
 
 
-# ── Module 2: Round Swing Calculator ─────────────────────────────────────
+# Module 2: Round Swing Calculator
 
 class RoundSwingCalculator:
     def __init__(self):
@@ -181,7 +181,7 @@ class RoundSwingCalculator:
         return p_after - p_before
 
 
-# ── Module 3 & 4: Sabermetrics ──────────────────────────────────────────
+# Module 3 & 4: Sabermetrics
 
 # Maximum ΔP credit per round to prevent blowout distortion (Module 3 cap)
 MAX_ROUND_SWING_PER_ROUND = 0.35
@@ -223,7 +223,7 @@ class Sabermetrics:
         return 1.0
 
 
-# ── Module 5: ML Pipeline ───────────────────────────────────────────────
+# Module 5: ML Pipeline
 
 class MLPredictor:
     def __init__(self):
