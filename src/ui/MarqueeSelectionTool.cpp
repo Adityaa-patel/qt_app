@@ -7,7 +7,6 @@
 MarqueeSelectionTool::MarqueeSelectionTool(QGraphicsScene *scene, QObject *parent)
     : QObject(parent), m_scene(scene), m_isDragging(false) 
 {
-    // Initialize the visual rectangle
     m_gizmoItem = new QGraphicsRectItem();
     m_gizmoItem->setZValue(100); // Always on top
     m_gizmoItem->setVisible(false);
@@ -17,7 +16,6 @@ MarqueeSelectionTool::MarqueeSelectionTool(QGraphicsScene *scene, QObject *paren
 }
 
 QString MarqueeSelectionTool::getRectType(Qt::KeyboardModifiers modifiers) {
-    // If ALT is held, return 'landing', otherwise 'all'
     return (modifiers & Qt::AltModifier) ? "landing" : "all";
 }
 
@@ -56,7 +54,6 @@ void MarqueeSelectionTool::handleMouseMove(QGraphicsSceneMouseEvent *event) {
 
     QPointF currentPoint = event->scenePos();
     
-    // Create a normalized rectangle (handles dragging up/left properly)
     QRectF newRect = QRectF(m_startPoint, currentPoint).normalized();
     m_gizmoItem->setRect(newRect);
 
@@ -72,7 +69,6 @@ void MarqueeSelectionTool::handleMouseRelease(QGraphicsSceneMouseEvent *event) {
     QPointF currentPoint = event->scenePos();
     QRectF finalRect = QRectF(m_startPoint, currentPoint).normalized();
 
-    // Check minimum size constraint
     if (finalRect.width() < MIN_SIZE || finalRect.height() < MIN_SIZE) {
         m_gizmoItem->setVisible(false);
         emit selectionChanged(std::nullopt, getRectType(event->modifiers()), false, false);
@@ -83,8 +79,6 @@ void MarqueeSelectionTool::handleMouseRelease(QGraphicsSceneMouseEvent *event) {
 
 /*// Inside MapGraphicsView.cpp
 void MapGraphicsView::mousePressEvent(QMouseEvent *event) {
-    // Map view pixel coordinates to Scene (World) coordinates
     QPointF scenePos = mapToScene(event->pos());
-    // ... feed to MarqueeSelectionTool ...
     QGraphicsView::mousePressEvent(event);
 }*/

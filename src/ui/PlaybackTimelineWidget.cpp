@@ -9,7 +9,6 @@ PlaybackTimelineWidget::PlaybackTimelineWidget(QWidget *parent)
     QHBoxLayout *mainLayout = new QHBoxLayout(this);
     mainLayout->setContentsMargins(10, 5, 10, 5);
 
-    // 1. Speed Button (Hidden by default, shown in wideLayout)
     m_speedBtn = new QPushButton("1.0x", this);
     m_speedBtn->setToolTip("Playback speed");
     m_speedBtn->setFixedSize(45, 30);
@@ -29,7 +28,6 @@ PlaybackTimelineWidget::PlaybackTimelineWidget(QWidget *parent)
     connect(m_speedBtn, &QPushButton::clicked, this, &PlaybackTimelineWidget::speedToggled);
     mainLayout->addWidget(m_speedBtn);
 
-    // 2. Play/Pause Button
     m_playPauseBtn = new QPushButton(this);
     m_playPauseBtn->setIcon(style()->standardIcon(QStyle::SP_MediaPlay));
     m_playPauseBtn->setFixedSize(36, 36);
@@ -49,10 +47,8 @@ PlaybackTimelineWidget::PlaybackTimelineWidget(QWidget *parent)
     });
     mainLayout->addWidget(m_playPauseBtn);
 
-    // 3. Central Slider Stack (Swaps between Playback + Waveform vs. Recording Range)
     m_modeStack = new QStackedWidget(this);
 
-    // --- 3A. Playback Container (Slider on top of Waveform) ---
     m_playbackContainer = new QWidget(this);
     QStackedLayout *playbackOverlayLayout = new QStackedLayout(m_playbackContainer);
     playbackOverlayLayout->setStackingMode(QStackedLayout::StackAll); // CRITICAL: Allows widgets to overlap!
@@ -71,22 +67,17 @@ PlaybackTimelineWidget::PlaybackTimelineWidget(QWidget *parent)
     playbackOverlayLayout->addWidget(m_playbackSlider);    // Top
     playbackOverlayLayout->addWidget(m_waveformOverlay); // Bottom
 
-    // --- 3B. Recording Container ---
-    // Assuming CustomRangeSlider is a QWidget drawing two red handles
     m_recordingSlider = new CustomRangeSlider(Qt::Horizontal, this); 
-    // connect(m_recordingSlider, &CustomRangeSlider::rangeChanged, this, &PlaybackTimelineWidget::recordingRangeChanged);
 
     m_modeStack->addWidget(m_playbackContainer);
     m_modeStack->addWidget(m_recordingSlider);
     
     mainLayout->addWidget(m_modeStack, 1); // Stretch factor 1
 
-    // 4. Volume Meter
     m_volumeMeter = new VolumeMeterWidget(this); // Custom widget
     connect(m_volumeMeter, &VolumeMeterWidget::muteToggled, this, &PlaybackTimelineWidget::voiceMutedToggled);
     mainLayout->addWidget(m_volumeMeter);
 
-    // 5. Timer
     m_timerLabel = new QLabel("0:00", this);
     m_timerLabel->setStyleSheet("font-family: monospace; font-size: 16px; font-weight: bold; color: white;");
     m_timerLabel->setFixedWidth(60);
@@ -103,19 +94,16 @@ void PlaybackTimelineWidget::updateData(
     m_isPlayingState = autoPlay;
     m_playbackSlider->blockSignals(true);
 
-    // Update Buttons
     m_speedBtn->setVisible(wideLayout);
     m_speedBtn->setText(QString("%1x").arg(playbackSpeed));
     m_playPauseBtn->setIcon(style()->standardIcon(autoPlay ? QStyle::SP_MediaPause : QStyle::SP_MediaPlay));
     m_playPauseBtn->setEnabled(mode != Recording); // Disabled in recording mode based on your React code
 
-    // Update Mode Stack
     if (mode == Playback) {
         m_modeStack->setCurrentWidget(m_playbackContainer);
         m_playbackSlider->setRange(startTick, endTick);
         m_playbackSlider->setValue(currentTick);
         
-        // Update Waveform Data
         if (!voiceWaveform.isEmpty()) {
             double normalizedFreezetime = (startTick < roundStartTick) ? 
                 (roundStartTick - startTick) / (endTick - startTick) : -1.0;
@@ -127,16 +115,11 @@ void PlaybackTimelineWidget::updateData(
         }
     } else if (mode == Recording) {
         m_modeStack->setCurrentWidget(m_recordingSlider);
-        // Update your custom recording slider with min, max, and handles
-        // m_recordingSlider->setLimits(startTick, endTick);
-        // m_recordingSlider->setRange(recordingRange[0], recordingRange[1]);
     }
 
-    // Update Audio Meter
     m_volumeMeter->setVolume(voiceAmplitude);
     m_volumeMeter->setMuted(voiceMuted);
 
-    // Update Timer
     updateTimerDisplay(currentTick, roundStartTick, -1.0 /* pass bombPlantTick if available */, csVersion);
 
     m_playbackSlider->blockSignals(false);
@@ -163,7 +146,6 @@ void PlaybackTimelineWidget::updateTimerDisplay(double currentTick, double round
     double activeStart = (roundStartTick > 0) ? roundStartTick : 0.0;
     int totalSeconds = static_cast<int>((currentTick - activeStart) / tickRate);
     
-    // Quick absolute value formatting for negative (freezetime) seconds
     QString sign = (totalSeconds < 0) ? "-" : "";
     totalSeconds = std::abs(totalSeconds);
     

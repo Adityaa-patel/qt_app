@@ -10,7 +10,6 @@
 #include <QString>
 #include <optional>
 
-// Assuming you have a custom dual-handle slider or use a library like QxtSpanSlider
 class CustomRangeSlider; 
 
 class TimelineWidget : public QWidget {
@@ -20,7 +19,6 @@ public:
     explicit TimelineWidget(QWidget *parent = nullptr);
     ~TimelineWidget() = default;
 
-    // The data pipeline replacing your React props
     void updateData(
         double currentTick, 
         const QVector<double>& currentTickRange, 
@@ -33,7 +31,6 @@ public:
     );
 
 signals:
-    // Replacing the React callback props
     void playToggled(bool isPlaying);
     void speedToggled();
     void tickChanged(double newTick);
@@ -47,7 +44,6 @@ private slots:
 private:
     void updateTimerDisplay(double currentTick, std::optional<double> bombPlantedTick, const QString& csVersion);
 
-    // UI Elements
     QPushButton *m_playPauseBtn;
     QPushButton *m_speedBtn;
     
@@ -57,7 +53,6 @@ private:
     
     QLabel *m_timerLabel;
 
-    // State preservation for when the user drags the slider
     bool m_wasPlayingBeforeDrag;
 };
 

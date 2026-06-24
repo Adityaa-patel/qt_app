@@ -16,11 +16,9 @@ void TelestrationTool::setPaintColor(const QColor& color) {
 bool TelestrationTool::handleMousePress(QGraphicsSceneMouseEvent *event) {
     if (!m_isActive || event->button() != Qt::LeftButton) return false;
 
-    // Start a new path at the exact World Coordinate the user clicked
     m_currentPath = QPainterPath();
     m_currentPath.moveTo(event->scenePos());
 
-    // Create the visual line item
     m_currentStroke = new QGraphicsPathItem(m_currentPath);
     
     QPen pen(m_currentColor);
@@ -40,7 +38,6 @@ bool TelestrationTool::handleMousePress(QGraphicsSceneMouseEvent *event) {
 bool TelestrationTool::handleMouseMove(QGraphicsSceneMouseEvent *event) {
     if (!m_isActive || !m_currentStroke) return false;
 
-    // Add a line to the new mouse position and update the visual item
     m_currentPath.lineTo(event->scenePos());
     m_currentStroke->setPath(m_currentPath);
 
@@ -50,7 +47,6 @@ bool TelestrationTool::handleMouseMove(QGraphicsSceneMouseEvent *event) {
 bool TelestrationTool::handleMouseRelease(QGraphicsSceneMouseEvent *event) {
     if (!m_isActive || !m_currentStroke || event->button() != Qt::LeftButton) return false;
 
-    // Save the completed stroke so we can undo it later
     m_completedStrokes.append(m_currentStroke);
     m_currentStroke = nullptr;
 
@@ -60,7 +56,6 @@ bool TelestrationTool::handleMouseRelease(QGraphicsSceneMouseEvent *event) {
 void TelestrationTool::undoLastStroke() {
     if (m_completedStrokes.isEmpty()) return;
 
-    // Remove the most recent line from the scene and delete it from memory
     QGraphicsPathItem *lastStroke = m_completedStrokes.takeLast();
     m_scene->removeItem(lastStroke);
     delete lastStroke;

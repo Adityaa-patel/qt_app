@@ -9,7 +9,6 @@
 #include <QSet>
 #include <optional>
 
-// Data structures reflecting your TypeScript interfaces
 struct RoundMetadata {
     QString matchId;
     QString mapName;
@@ -30,22 +29,17 @@ public:
     explicit PlaylistButtonWidget(QWidget *parent = nullptr);
     ~PlaylistButtonWidget() = default;
 
-    // Called by your manager when the active round changes
     void setSelectedRound(std::optional<RoundMetadata> round);
     
-    // Called by your NetworkManager when playlist data finishes loading
     void setPlaylistsData(const QVector<StoredPlaylist>& playlists, bool hasPremium);
     
-    // Sets the spinner state on the button
     void setUpdatingState(bool isUpdating);
 
 signals:
-    // Signals to hand off API work to your NetworkManager
     void loadPlaylistsRequested();
     void createPlaylistRequested(const QString& name, const QString& roundIdToAdd);
     void toggleRoundInPlaylistRequested(const QString& playlistId, const QString& roundId);
     
-    // UI Navigation Signals
     void upgradeModalRequested();
     void navigateToAllPlaylistsRequested();
 

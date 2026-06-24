@@ -27,16 +27,13 @@ MainWindow::MainWindow(QWidget *parent)
     
     statusBar()->showMessage("Initializing...");
 
-    // Initialize SQLite metadata database
     QString dbPath = "/home/useryay/Projects/scrap/src_code/src/qt_app/tmp_folder/cs2_demoo.db";
     auto& dbManager = DatabaseManager::instance();
     if (dbManager.initialize(dbPath)) {
-        // Fast: scan already-extracted JSON data immediately (instant)
         dbManager.scanExtractedData();
         m_filterWidget->updateMatchQuery();
         statusBar()->showMessage("Ready");
 
-        // Background: kick off extraction for any NEW demos that haven't been processed yet
         m_extractionProcess = new QProcess(this);
         m_extractionProcess->setProgram("python3");
         m_extractionProcess->setArguments({
@@ -56,7 +53,6 @@ MainWindow::MainWindow(QWidget *parent)
         connect(m_extractionProcess, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished),
                 this, [this](int exitCode, QProcess::ExitStatus) {
             if (exitCode == 0) {
-                // Re-scan to pick up newly extracted data
                 DatabaseManager::instance().scanExtractedData();
                 m_filterWidget->updateMatchQuery();
                 statusBar()->showMessage("All demos processed");
@@ -72,10 +68,8 @@ MainWindow::MainWindow(QWidget *parent)
 }
 
 MainWindow::~MainWindow() {
-    // Clear any pending analytics tasks so they don't block the exit
     QThreadPool::globalInstance()->clear();
     
-    // Explicitly kill the python extraction process to prevent it from outliving the app or hanging the exit
     if (m_extractionProcess && m_extractionProcess->state() != QProcess::NotRunning) {
         m_extractionProcess->kill();
         m_extractionProcess->waitForFinished(500);
@@ -112,20 +106,16 @@ void MainWindow::createLayout() {
     mainLayout->setContentsMargins(0, 0, 0, 0);
     mainLayout->setSpacing(0);
     
-    // Base application style
     setStyleSheet("QMainWindow { background-color: #111115; } "
                   "QSplitter::handle { background-color: #2d2d37; width: 1px; } "
                   "QSplitter::handle:horizontal { width: 1px; } "
                   "QSplitter::handle:vertical { height: 1px; }");
     
-    // Create main splitter: sidebar left, middle view (map+playback), info panels right
     m_mainSplitter = new QSplitter(Qt::Horizontal);
     
-    // Filter sidebar widget (left side)
     m_filterWidget = new MatchesFilterWidget(m_centralWidget);
     m_mainSplitter->addWidget(m_filterWidget);
     
-    // Middle container: Map View on top, Playback Timeline on bottom
     QWidget *middleWidget = new QWidget(m_centralWidget);
     QVBoxLayout *middleLayout = new QVBoxLayout(middleWidget);
     middleLayout->setContentsMargins(0, 0, 0, 0);
@@ -139,7 +129,6 @@ void MainWindow::createLayout() {
     
     m_mainSplitter->addWidget(middleWidget);
     
-    // Right side panels (Player Info, Stats, Timeline)
     m_rightSplitter = new QSplitter(Qt::Vertical, m_centralWidget);
     
     m_infoTabWidget = new QTabWidget(m_rightSplitter);
@@ -170,14 +159,12 @@ void MainWindow::createLayout() {
     
     mainLayout->addWidget(m_mainSplitter, 1);
     
-    // Status bar labels
     m_statusLabel = new QLabel("No demo loaded");
     m_tickLabel = new QLabel("Tick: 0");
     
     statusBar()->addWidget(m_statusLabel, 1);
     statusBar()->addPermanentWidget(m_tickLabel);
     
-    // Style the status bar to match the dark modern UI theme
     statusBar()->setStyleSheet(
         "QStatusBar { background-color: #111115; color: #a0a0a5; border-top: 1px solid #2d2d37; min-height: 22px; }"
         "QLabel { color: #a0a0a5; font-size: 11px; }"
@@ -203,7 +190,6 @@ void MainWindow::connectSignals() {
         onFrameUpdated(m_replayManager->getCurrentFrame());
     });
             
-    // Sidebar matches/rounds selections and analytical worker triggers
     connect(m_filterWidget, &MatchesFilterWidget::roundSelected,
             this, &MainWindow::onRoundSelected);
     connect(m_filterWidget, &MatchesFilterWidget::runAnalyticsRequested,
@@ -224,7 +210,6 @@ void MainWindow::connectSignals() {
         }
     });
 
-    // Timeline playback controls
     connect(m_playbackTimeline, &PlaybackTimelineWidget::playToggled, this, [this](bool playing) {
         if (playing) m_replayManager->play();
         else m_replayManager->pause();
@@ -269,7 +254,6 @@ void MainWindow::onDemoLoaded(const MatchData &match) {
 void MainWindow::onFrameUpdated(const FrameData &frame) {
     m_tickLabel->setText(QString("Tick: %1").arg(frame.tick));
     
-    // Update player info widget with full frame data
     m_playerInfoWidget->updateData(frame);
     
     int animationDuration = m_replayManager->getCurrentDurationMs();
@@ -307,8 +291,6 @@ void MainWindow::onRoundSelected(const QString &matchId, int roundNum) {
         QString mapName = query.value(1).toString();
         QString basePath = "/home/useryay/Projects/scrap/src_code/src/qt_app/extracted_match_data/";
 
-        // 1. Check for per-round extracted JSON (from demoparser2 extraction)
-        //    Convention: extracted_match_data/<dem-basename>/round_N.json
         QString extractedFolder = filePath;
         if (extractedFolder.endsWith(".dem")) {
             extractedFolder = extractedFolder.chopped(4); // remove .dem extension
@@ -326,7 +308,6 @@ void MainWindow::onRoundSelected(const QString &matchId, int roundNum) {
             }
         }
 
-        // 2. Fall back to single JSON file_path from database
         if (!filePath.isEmpty() && filePath.endsWith(".json")) {
             QString absolutePath = basePath + filePath;
             m_statusLabel->setText(QString("Loading Round %1 of %2...").arg(roundNum).arg(matchId));
@@ -336,7 +317,6 @@ void MainWindow::onRoundSelected(const QString &matchId, int roundNum) {
             }
         }
 
-        // 3. Fallback: generate simulated replay
         m_replayManager->generateSimulatedDemo(matchId, mapName, roundNum);
         m_mapView->clearHeatmap();
         statusBar()->showMessage(QString("Loaded simulated replay for %1 (Round %2)").arg(matchId).arg(roundNum));
@@ -367,7 +347,6 @@ void MainWindow::onRunAnalyticsRequested(const QString &matchId, const QVector<i
         jsonPaths.append(basePath + extractedFolder + QString("/round_%1.json").arg(r));
     }
 
-    // Spawn task run in background QThreadPool
     AnalyticsWorker *worker = new AnalyticsWorker(matchId, mapName, rounds, side, jsonPaths);
     
     connect(worker, &AnalyticsWorker::progressUpdated, this, &MainWindow::onAnalyticsProgress, Qt::QueuedConnection);

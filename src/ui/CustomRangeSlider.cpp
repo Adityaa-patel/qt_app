@@ -50,20 +50,16 @@ void CustomRangeSlider::paintEvent(QPaintEvent *event) {
     int midY = height / 2;
     int trackHeight = 4;
     
-    // Draw track background
     painter.fillRect(0, midY - trackHeight / 2, this->width(), trackHeight, QColor(80, 80, 80));
     
-    // Draw active range
     int startPos = valueToPosition(m_startValue);
     int endPos = valueToPosition(m_endValue);
     painter.fillRect(startPos, midY - trackHeight / 2, endPos - startPos, trackHeight, QColor(255, 100, 100));
     
-    // Draw start handle
     QRect startHandle(startPos - m_handleWidth / 2, midY - 8, m_handleWidth, 16);
     painter.fillRect(startHandle, QColor(255, 50, 50));
     painter.drawRect(startHandle);
     
-    // Draw end handle
     QRect endHandle(endPos - m_handleWidth / 2, midY - 8, m_handleWidth, 16);
     painter.fillRect(endHandle, QColor(255, 50, 50));
     painter.drawRect(endHandle);

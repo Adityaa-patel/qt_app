@@ -6,10 +6,8 @@
 #include <QMap>
 #include <cstdint>
 
-// Enums
 enum class Side { T, CT };
 
-// Inventory item for player
 struct InventoryItem {
     QString weaponName;
     QString weaponClass;
@@ -17,7 +15,6 @@ struct InventoryItem {
     int ammoInReserve;
 };
 
-// Individual player frame data
 struct PlayerFrameData {
     QString matchID;
     int roundNum;
@@ -50,38 +47,32 @@ struct PlayerFrameData {
     int cash;
 };
 
-// Team aggregated frame data
 struct TeamFrameData {
     int alivePlayers;
     QVector<PlayerFrameData> players;
 };
 
-// Projectile in flight
 struct ProjectileData {
     QString projectileType;
     int uniqueID;
     double x, y, z;
 };
 
-// Smoke grenade effect
 struct SmokeData {
     int grenadeEntityID;
     int startTick;
     double x, y, z;
 };
 
-// Fire effect
 struct FireData {
     int uniqueID;
     double x, y, z;
 };
 
-// Bomb entity
 struct BombData {
     double x, y, z;
 };
 
-// Complete frame snapshot
 struct FrameData {
     int tick;
     TeamFrameData t;
@@ -94,7 +85,6 @@ struct FrameData {
     QString clockTime;
 };
 
-// Grenade trajectory data
 struct GrenadeData {
     int throwTick;
     int destroyTick;
@@ -103,7 +93,6 @@ struct GrenadeData {
     int entityId;
 };
 
-// Player damage event
 struct DamageData {
     qint64 attackerSteamID;
     qint64 victimSteamID;
@@ -113,7 +102,6 @@ struct DamageData {
     int tick;
 };
 
-// Kill event
 struct KillData {
     qint64 attackerSteamID;
     qint64 victimSteamID;
@@ -124,7 +112,6 @@ struct KillData {
     double x, y;
 };
 
-// Round summary
 struct RoundData {
     int roundNum;
     QString winnerSide; // "T" or "CT"
@@ -135,7 +122,6 @@ struct RoundData {
     QVector<GrenadeData> grenades;
 };
 
-// Match metadata
 struct MatchData {
     QString matchID;
     QString mapName;

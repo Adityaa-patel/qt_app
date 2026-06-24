@@ -14,10 +14,8 @@ class ReplayManager : public QObject {
 public:
     explicit ReplayManager(QObject *parent = nullptr);
     
-    // Load a demo file (supports .json and .dem formats)
     bool loadDemo(const QString &demoPath);
     
-    // Playback control
     void play();
     void pause();
     void stop();
@@ -25,14 +23,11 @@ public:
     void nextFrame();
     void previousFrame();
     
-    // Speed control
     double getPlaybackSpeed() const { return m_playbackSpeed; }
     void setPlaybackSpeed(double speed);
     
-    // Fallback demo simulation
     void generateSimulatedDemo(const QString &matchId, const QString &mapName, int roundNum);
     
-    // Query methods
     const FrameData& getCurrentFrame() const { return m_currentFrame; }
     const MatchData& getMatchData() const { return m_matchData; }
     
@@ -43,7 +38,6 @@ public:
     
     bool isPlaying() const { return m_isPlaying; }
     
-    // Utility
     PlayerFrameData* findPlayer(qint64 steamID);
     
 signals:
@@ -63,7 +57,6 @@ private:
     void updateCurrentFrame();
     void scheduleNextFrame();
     
-    // Playback state
     bool m_isPlaying;
     int m_currentTick;
     int m_totalTicks;
@@ -72,7 +65,6 @@ private:
     int m_currentDurationMs = 125;
     QTimer *m_timer;
     
-    // Demo data
     QVector<FrameData> m_frames;
     FrameData m_currentFrame;
     MatchData m_matchData;

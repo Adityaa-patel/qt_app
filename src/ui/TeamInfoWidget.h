@@ -9,7 +9,6 @@
 #include <QString>
 #include <optional>
 
-// Assuming your types are defined in a shared header
 struct RoundMetadata;
 
 class TeamInfoWidget : public QWidget {
@@ -19,7 +18,6 @@ public:
     explicit TeamInfoWidget(QWidget *parent = nullptr);
     ~TeamInfoWidget() = default;
 
-    // Equivalent to your React props
     void updateData(
         const RoundMetadata* metadata, 
         Side side, 
@@ -30,7 +28,6 @@ public:
     );
 
 signals:
-    // Replaces the React <a href="..."> and onClick events
     void teamLinkActivated(const QString& teamKey, const QString& mapName);
     void showWinPredictionInfo();
 

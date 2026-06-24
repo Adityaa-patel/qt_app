@@ -87,18 +87,8 @@ void AnalyseManager::toggleUpperView() {
 }
 
 void AnalyseManager::processCurrentTickData() {
-    // This method processes frame data at the current tick
-    // In a full implementation, this would:
-    // 1. Query frame data from the replay buffer
-    // 2. Extract player positions, grenades, effects, etc.
-    // 3. Update graphics items on the map scene
-    // 4. Render heatmaps if enabled
     
-    // For now, this is a placeholder that can be extended
-    // when integrated with ReplayManager
     int roundNum = 0;
     for (const auto& round : currentSides) {
-        // Process round data
-        // This would emit signals to update graphics
     }
 }

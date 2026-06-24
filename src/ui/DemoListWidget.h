@@ -40,18 +40,15 @@ private:
     void applyFilters();
     QStringList getAllDemoFilesInFolder(const QString &folderPath);
 
-    // UI Components
     QLineEdit *m_folderPathEdit;
     QPushButton *m_browseFolderBtn;
     QLineEdit *m_searchEdit;
     QListWidget *m_demoListWidget;
     
-    // Filter components
     QCheckBox *m_jsonFilesCheckbox;
     QCheckBox *m_demFilesCheckbox;
     QComboBox *m_sortComboBox;
     
-    // Data
     QString m_currentFolderPath;
     QStringList m_allDemos;
     QStringList m_filteredDemos;

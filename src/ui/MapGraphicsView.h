@@ -53,7 +53,6 @@ private:
 
     double getAimLineLength(const QPointF& startPos, double angleRad);
 
-    // Pan and Zoom state
     bool m_isDragging = false;
     bool m_initialTransformApplied = false;
     QPoint m_lastMousePos;

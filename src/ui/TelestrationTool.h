@@ -18,7 +18,6 @@ public:
     void setActive(bool isActive);
     void setPaintColor(const QColor& color);
 
-    // Call these from your MapGraphicsView's mouse events
     bool handleMousePress(QGraphicsSceneMouseEvent *event);
     bool handleMouseMove(QGraphicsSceneMouseEvent *event);
     bool handleMouseRelease(QGraphicsSceneMouseEvent *event);
@@ -35,7 +34,6 @@ private:
     QGraphicsPathItem *m_currentStroke;
     QPainterPath m_currentPath;
 
-    // Keep track of strokes for the Undo function
     QList<QGraphicsPathItem*> m_completedStrokes; 
 };
 

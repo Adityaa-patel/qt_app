@@ -16,7 +16,6 @@ void ProjectileItem::updateData(
     m_mainShape = mainShape;
     m_extraShape = extraShape;
 
-    // 1. Math & Depth Calculations (Translating your React logic)
     double z = std::max(currentZ - endZ, 0.0);
     double fakeDepthRatio = 1.0 / 200.0;
     
@@ -24,15 +23,12 @@ void ProjectileItem::updateData(
     m_shadowPos = m_actualPos;
     m_visualPos = QPointF(m_actualPos.x() - z * fakeDepthRatio, m_actualPos.y() - z * fakeDepthRatio);
 
-    // Calculate dynamic scaling based on height (z)
     m_scaleBase = std::min(std::max(0.025 + (z / 50000.0), 0.0), 0.05) * 800.0;
     m_scaleShadow = std::min(std::max(0.025 + (z / 25000.0), 0.0), 0.1) * 800.0;
 
-    // Calculate Rotation Angle
     double t = (currentTick - startTick) / (endTick - startTick);
     m_angle = (t - 0.5) * angularVelocity * 270.0 + startAngle * 90.0;
 
-    // 2. Color Calculations
     QColor baseColor = (side == Side::T) ? QColor(255, 157, 16) : QColor(17, 199, 256);
     baseColor.setAlphaF(opacity);
 
@@ -49,11 +45,9 @@ void ProjectileItem::updateData(
         baseColor.alpha()
     );
 
-    // 3. Build the Trail Path
     m_trailPath.clear();
     m_trailPath.moveTo(m_visualPos);
     
-    // Iterate backwards through visual positions just like the while(i >= 0) loop
     for (int i = trailPositions.size() - 1; i >= 0; --i) {
         m_trailPath.lineTo(trailPositions[i]);
     }
@@ -61,8 +55,6 @@ void ProjectileItem::updateData(
     QPointF throwerScreenPos(throwerPos.x() - z * fakeDepthRatio, throwerPos.y() - z * fakeDepthRatio);
     m_trailPath.lineTo(throwerScreenPos);
 
-    // 4. Calculate Bounding Box
-    // Include the trail path, the shadow, and the visual position + padding for the icon size
     m_bounds = m_trailPath.boundingRect()
                .united(QRectF(m_shadowPos, QSizeF(1, 1)))
                .united(QRectF(m_visualPos, QSizeF(1, 1)))
@@ -81,12 +73,10 @@ void ProjectileItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *op
 
     painter->setRenderHint(QPainter::Antialiasing);
 
-    // --- 1. Draw the Trail (Dashed Line) ---
     QPen trailPen(m_trailColor);
     trailPen.setCosmetic(true);
     trailPen.setWidth(1);
     
-    // Translating strokeDasharray="0.4, 0.6"
     QVector<qreal> dashes = {4.0, 6.0}; 
     trailPen.setDashPattern(dashes);
     
@@ -94,9 +84,6 @@ void ProjectileItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *op
     painter->setBrush(Qt::NoBrush);
     painter->drawPath(m_trailPath);
 
-    // --- 2. Draw the Shadow ---
-    // Instead of using heavy CSS blur filters, drawing the shadow with low opacity 
-    // at the un-offset position gives excellent performance and matches the aesthetic.
     painter->save();
     painter->translate(m_shadowPos);
     painter->rotate(m_angle);
@@ -107,13 +94,11 @@ void ProjectileItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *op
     painter->drawPath(m_mainShape);
     painter->restore();
 
-    // --- 3. Draw the Flying Grenade (Visual Position) ---
     painter->save();
     painter->translate(m_visualPos);
     painter->rotate(m_angle);
     painter->scale(m_scaleBase, m_scaleBase);
 
-    // Main Shape Stroke & Fill
     QPen strokePen(m_strokeColor);
     strokePen.setCosmetic(true);
     strokePen.setWidthF(0.1); // Scaled appropriately
@@ -122,7 +107,6 @@ void ProjectileItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *op
     painter->setBrush(m_mainColor);
     painter->drawPath(m_mainShape);
 
-    // Extra Shape (The highlight details on the grenade)
     painter->setPen(Qt::NoPen);
     painter->setBrush(m_extraColor);
     painter->drawPath(m_extraShape);

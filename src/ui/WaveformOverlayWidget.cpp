@@ -34,7 +34,6 @@ void WaveformOverlayWidget::paintEvent(QPaintEvent *event) {
         painter.setPen(QPen(QColor(0, 200, 255, 150), 1));
     }
     
-    // Draw waveform if we have samples
     if (!m_samples.isEmpty()) {
         int samplesPerPixel = m_samples.size() / width;
         if (samplesPerPixel < 1) samplesPerPixel = 1;
@@ -45,7 +44,6 @@ void WaveformOverlayWidget::paintEvent(QPaintEvent *event) {
             painter.drawLine(x, midY - yOffset, x, midY + yOffset);
         }
     } else {
-        // Draw center line if no data
         painter.setPen(QPen(QColor(100, 100, 100, 50), 1));
         painter.drawLine(0, midY, width, midY);
     }

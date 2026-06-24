@@ -22,7 +22,6 @@ public:
 
     enum Mode { Playback, Recording };
 
-    // The data pipeline replacing your React props
     void updateData(
         double currentTick, 
         double startTick,
@@ -40,7 +39,6 @@ public:
     );
 
 signals:
-    // Replacing the React callback props
     void playToggled(bool isPlaying);
     void speedToggled();
     void tickChanged(double newTick);
@@ -55,18 +53,15 @@ private slots:
 private:
     void updateTimerDisplay(double currentTick, double roundStartTick, double bombPlantedTick, const QString& csVersion);
 
-    // UI Elements
     QPushButton *m_speedBtn;
     QPushButton *m_playPauseBtn;
     
     QStackedWidget *m_modeStack;
     
-    // Playback Mode specific elements
     QWidget *m_playbackContainer;
     QSlider *m_playbackSlider;
     WaveformOverlayWidget *m_waveformOverlay;
 
-    // Recording Mode specific elements
     CustomRangeSlider *m_recordingSlider; 
     
     VolumeMeterWidget *m_volumeMeter;

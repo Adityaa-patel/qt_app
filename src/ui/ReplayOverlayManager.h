@@ -9,7 +9,6 @@
 #include <QColor>
 #include <optional>
 
-// Assuming your types are defined in a shared header
 
 class ReplayOverlayManager : public QObject {
     Q_OBJECT
@@ -18,7 +17,6 @@ public:
     explicit ReplayOverlayManager(QGraphicsScene *scene, QObject *parent = nullptr);
     ~ReplayOverlayManager() = default;
 
-    // The data pipeline replacing your React props
     void updateOverlay(
         bool isUpperView,
         double currentTick,
@@ -45,7 +43,6 @@ public:
     );
 
 signals:
-    // Translating your React callbacks (onPlayerClick, etc.) into Qt Signals
     void playerBeginHover(const QString& matchID, const QString& mapName, int roundNum, int steamID);
     void playerEndHover(const QString& matchID, const QString& mapName, int roundNum, int steamID);
     void playerClicked(const QString& matchID, const QString& mapName, int roundNum, int steamID);
@@ -55,15 +52,12 @@ signals:
 private:
     QGraphicsScene *m_scene;
 
-    // Internal maps to keep track of active QGraphicsItems
-    // so we can move them instead of destroying/recreating them every frame
     QMap<int, QGraphicsItem*> m_playerBlips;
     QVector<QGraphicsItem*> m_bulletTracers;
     QGraphicsItem* m_bombIcon;
 
     void drawPlayers(const QVector<PlayerFrameData>& playerFrames, bool isUpperView);
     void drawBullets(const QVector<DamageData>& bullets);
-    // ... other drawing helpers ...
 };
 
 #endif // REPLAYOVERLAYMANAGER_H

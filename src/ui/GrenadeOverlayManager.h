@@ -9,7 +9,6 @@
 #include <QVector>
 #include <QSet>
 
-// Assuming these match your previous data structure translations
 struct ProjectileInfo;
 enum class RectSelectionType { All, Landing };
 
@@ -20,7 +19,6 @@ public:
     explicit GrenadeOverlayManager(QGraphicsScene *scene, QObject *parent = nullptr);
     ~GrenadeOverlayManager();
 
-    // The equivalent of your React props payload
     void updateOverlay(
         bool isUpperView,
         double currentTick,
@@ -35,11 +33,8 @@ public:
 private:
     QGraphicsScene *m_scene;
     
-    // We keep track of the drawn trails so we can update/remove them without 
-    // wiping the entire scene every tick. (EntityID -> PathItem)
     QMap<int, QGraphicsPathItem*> m_trailItems;
     
-    // The equivalent of <AnalyseRectGizmo />
     QGraphicsRectItem *m_marqueeGizmo;
 
     void drawTrail(int uniqueId, const ProjectileInfo& p, bool isUpperView, bool isActive, bool isHovered, bool isDisabled);

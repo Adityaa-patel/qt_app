@@ -12,7 +12,6 @@ class GrenadeTrailItem : public QGraphicsItem {
 public:
     explicit GrenadeTrailItem(QGraphicsItem* parent = nullptr);
 
-    // Replaces your React Props
     void updateData(
         const QVector<QPointF>& visualPositions,
         const QPointF& throwerPos,
@@ -23,10 +22,8 @@ public:
         RectSelectionType selectionType
     );
 
-    // Required by Qt to know what area of the screen to redraw
     QRectF boundingRect() const override;
 
-    // The actual drawing logic
     void paint(QPainter *painter, const QStyleOptionGraphicsItem *option, QWidget *widget) override;
 
 private:

@@ -26,16 +26,13 @@ void VolumeMeterWidget::paintEvent(QPaintEvent *event) {
     int w = width();
     int h = height();
     
-    // Draw background
     painter.fillRect(0, 0, w, h, QColor(30, 30, 30));
     
-    // Draw mute button or volume bars
     if (m_isMuted) {
         painter.setPen(QPen(QColor(200, 50, 50), 2));
         painter.drawLine(5, 5, w - 5, h - 5);
         painter.drawLine(w - 5, 5, 5, h - 5);
     } else {
-        // Draw volume bars
         int barCount = 3;
         int barWidth = w / (barCount * 2);
         QColor barColor(100, 200, 100);

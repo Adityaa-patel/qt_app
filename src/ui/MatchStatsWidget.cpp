@@ -21,7 +21,6 @@ void MatchStatsWidget::setupUi() {
     m_tabWidget = new QTabWidget(this);
     layout->addWidget(m_tabWidget, 1);
 
-    // --- CLASSIC TAB ---
     m_classicTab = new QWidget(this);
     QVBoxLayout* classicLayout = new QVBoxLayout(m_classicTab);
     
@@ -51,7 +50,6 @@ void MatchStatsWidget::setupUi() {
 
     m_tabWidget->addTab(m_classicTab, "Classic HLTV");
 
-    // --- SABERMETRICS TAB ---
     m_saberTab = new QWidget(this);
     QVBoxLayout* saberLayout = new QVBoxLayout(m_saberTab);
     
@@ -125,7 +123,6 @@ void MatchStatsWidget::applyStyles() {
 void MatchStatsWidget::loadMatchStats(const QString& matchId) {
     if (matchId.isEmpty()) return;
 
-    // First, find the two teams for this match
     QSqlQuery q;
     q.prepare("SELECT team_a, team_b FROM matches WHERE match_id = :match_id");
     q.bindValue(":match_id", matchId);
@@ -140,7 +137,6 @@ void MatchStatsWidget::loadMatchStats(const QString& matchId) {
     m_saberTeamALabel->setText(teamA);
     m_saberTeamBLabel->setText(teamB);
 
-    // Common query structure for HLTV style
     QString classicQuery = 
         "SELECT player_name AS 'Player', "
         "kills || '-' || deaths AS 'K-D', "
@@ -164,7 +160,6 @@ void MatchStatsWidget::loadMatchStats(const QString& matchId) {
     m_teamBTable->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch); // Player name
     for(int i=1; i<8; ++i) m_teamBTable->horizontalHeader()->setSectionResizeMode(i, QHeaderView::ResizeToContents);
 
-    // Sabermetrics Query
     QString saberQuery = 
         "SELECT player_name AS 'Player', "
         "eco_adj_kpts AS 'Eco K-Pts', "

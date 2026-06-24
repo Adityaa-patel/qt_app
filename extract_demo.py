@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """
 Extract player positions and round data from a CS2 .dem file
 into per-round JSON files compatible with the CS2 Demoo Qt app.
@@ -20,12 +19,10 @@ def extract_demo(dem_path, output_dir):
     
     parser = DemoParser(dem_path)
     
-    # 1. Parse header for map name
     header = parser.parse_header()
     map_name = header.get("map_name", "de_ancient")
     print(f"[*] Map: {map_name}")
     
-    # 2. Parse round boundaries
     df_freeze = parser.parse_event("round_freeze_end")
     df_end = parser.parse_event("round_end", other=["winner", "reason"])
     
@@ -34,9 +31,7 @@ def extract_demo(dem_path, output_dir):
     num_rounds = min(len(freeze_ticks), len(df_end))
     print(f"[*] Found {num_rounds} rounds")
     
-    # 3. Parse player info for team mapping
     player_info = parser.parse_player_info()
-    # team_number: 2 = T, 3 = CT  (in CS2 demo format)
     team_map = {}
     for _, row in player_info.iterrows():
         team_map[row["steamid"]] = {
@@ -44,34 +39,28 @@ def extract_demo(dem_path, output_dir):
             "team_number": row["team_number"]
         }
     
-    # Determine team names from player names
     t_players = [v["name"] for v in team_map.values() if v["team_number"] == 2]
     ct_players = [v["name"] for v in team_map.values() if v["team_number"] == 3]
     
-    # Extract team names from filename (e.g. spirit-vs-falcons-m1-anubis.dem -> Spirit, Falcons)
     filename = os.path.basename(dem_path)
     t_team_name = None
     ct_team_name = None
     
-    # Try to parse team1-vs-team2 format
     if "-vs-" in filename:
         parts = filename.split("-vs-")
         team1 = parts[0].replace("-", " ").title()
-        # Find end of team2 (before map/match number)
         team2_str = parts[1].split("-m")[0] if "-m" in parts[1] else parts[1].split("-")[0]
         team2 = team2_str.replace("-", " ").title()
         
         t_team_name = team1
         ct_team_name = team2
     else:
-        # Attempt to find common prefixes or clan tags
         import re
         from collections import Counter
         
         def extract_common_tag(players):
             tags = []
             for p in players:
-                # Match [TAG], -TAG-, or TAG |  at start of name
                 m = re.match(r'^\[?(.*?)\]?\s+[|\-]?\s*', p)
                 if m and len(m.group(1)) >= 2:
                     tags.append(m.group(1).strip())
@@ -90,17 +79,14 @@ def extract_demo(dem_path, output_dir):
     print(f"[*] T side: {t_team_name} ({', '.join(t_players)})")
     print(f"[*] CT side: {ct_team_name} ({', '.join(ct_players)})")
     
-    # 4. Parse kill events for enrichment
     df_kills = parser.parse_event("player_death", player=["X", "Y", "Z"], other=["attacker_name", "weapon"])
     
-    # 5. Extract tick data per round
     os.makedirs(output_dir, exist_ok=True)
     
     props = ["X", "Y", "Z", "health", "armor_value", "team_num",
              "is_alive", "active_weapon_name", "pitch", "yaw",
              "is_defusing", "is_blinded"]
     
-    # Running score counters
     running_t_score = 0
     running_ct_score = 0
     
@@ -122,7 +108,6 @@ def extract_demo(dem_path, output_dir):
         winner = end_row["winner"]
         reason = end_row["reason"]
         
-        # Map reason to awpy-compatible names
         reason_map = {
             "t_killed": "TerroristsWin" if winner == "CT" else "CTWin",
             "ct_killed": "TerroristsWin" if winner == "T" else "CTWin",
@@ -134,31 +119,25 @@ def extract_demo(dem_path, output_dir):
         
         winning_side = winner  # "CT" or "T"
         
-        # Teams swap sides at half-time (round 13)
         if round_num < 13:
-            # First half: T side = t_team_name, CT side = ct_team_name
             winning_team = t_team_name if winning_side == "T" else ct_team_name
             losing_team = ct_team_name if winning_side == "T" else t_team_name
         else:
-            # Second half: sides swap! T side = ct_team_name, CT side = t_team_name
             winning_team = ct_team_name if winning_side == "T" else t_team_name
             losing_team = t_team_name if winning_side == "T" else ct_team_name
         
-        # Generate tick sample list
         sample_ticks = list(range(start_tick, end_tick + 1, TICK_SAMPLE_RATE))
         if not sample_ticks:
             continue
         
         print(f"  [Round {round_num}] ticks {start_tick}-{end_tick} ({len(sample_ticks)} frames) -> {winning_team} won ({end_reason})")
         
-        # Parse tick data for this round
         try:
             df_ticks = parser.parse_ticks(props, ticks=sample_ticks)
         except Exception as e:
             print(f"  [!] Error parsing ticks for round {round_num}: {e}")
             continue
         
-        # Build frames
         frames = []
         for tick_val in sample_ticks:
             tick_data = df_ticks[df_ticks["tick"] == tick_val]
@@ -201,7 +180,6 @@ def extract_demo(dem_path, output_dir):
                     if is_alive:
                         ct_alive += 1
             
-            # Calculate clock time approximation
             elapsed_secs = (tick_val - start_tick) / 64.0
             minutes = int(elapsed_secs // 60)
             secs = int(elapsed_secs % 60)
@@ -221,7 +199,6 @@ def extract_demo(dem_path, output_dir):
             }
             frames.append(frame)
         
-        # Build round JSON (matches our C++ parseJsonSingleRound format)
         round_json = {
             "roundNum": round_num,
             "mapName": map_name,
@@ -236,13 +213,11 @@ def extract_demo(dem_path, output_dir):
             "frames": frames
         }
         
-        # Increment score for the winning TEAM (not side, since sides swap at half)
         if winning_team == t_team_name:
             running_t_score += 1
         else:
             running_ct_score += 1
         
-        # Write JSON
         out_file = os.path.join(output_dir, f"round_{round_num}.json")
         with open(out_file, "w") as f:
             json.dump(round_json, f)
@@ -250,7 +225,6 @@ def extract_demo(dem_path, output_dir):
         file_size_mb = os.path.getsize(out_file) / (1024 * 1024)
         print(f"    -> Wrote {out_file} ({file_size_mb:.1f} MB, {len(frames)} frames)")
     
-    # 6. Extract Match Stats
     print("[*] Extracting match player stats...")
     events = dict(parser.parse_events(["player_death", "player_hurt", "bomb_planted"]))
     
@@ -261,7 +235,6 @@ def extract_demo(dem_path, output_dir):
     eco_engine = EconomyEngine()
     rs_calc = RoundSwingCalculator()
     
-    # Helper: safely convert demo parser values to string, filtering NaN/None
     def safe_name(val):
         """Convert a demo parser name field to a clean string, or empty string if NaN/None."""
         import math as _math
@@ -274,7 +247,6 @@ def extract_demo(dem_path, output_dir):
             return ""
         return s
     
-    # Create name -> team mapping (team_number 2=T, 3=CT in first half)
     player_info = parser.parse_player_info()
     name_to_team = {}
     name_to_team_num = {}
@@ -288,7 +260,6 @@ def extract_demo(dem_path, output_dir):
         name_to_team_num[pname] = t_id
         all_player_names.add(pname)
 
-    # Initialize stats dict for all known players
     def make_empty_stats():
         return {
             "kills": 0, "deaths": 0, "assists": 0, "hs": 0, "fk": 0,
@@ -302,11 +273,8 @@ def extract_demo(dem_path, output_dir):
     for pname in all_player_names:
         stats[pname] = make_empty_stats()
 
-    # KAST tracking: per-round sets for each player
-    # kast_rounds[player] = set of round numbers where player had K, A, S, or T
     kast_rounds = {p: set() for p in all_player_names}
 
-    # Build round boundary lookup: list of (start_tick, end_tick) indexed by round_num (1-based)
     round_boundaries = []  # index 0 = round 1
     for idx in range(num_rounds):
         r_start = valid_rounds[idx][0]
@@ -328,20 +296,17 @@ def extract_demo(dem_path, output_dir):
         else:
             return base_team_num == 3  # team_num 3 was CT, now on T side
 
-    #
     if "player_death" in events:
         df_death = events["player_death"]
         df_death = df_death.sort_values(by="tick").reset_index(drop=True)
         
         first_kill_tracker = set()  # rounds that already have a first kill
         
-        # Track alive counts and bomb state per round
         current_round = -1
         t_alive = 5
         ct_alive = 5
         bomb_planted = False
         
-        # Recent deaths for trade detection: list of (tick, victim_name, round_num)
         recent_deaths = []
 
         for row_idx, row in df_death.iterrows():
@@ -357,13 +322,11 @@ def extract_demo(dem_path, output_dir):
             if round_num == -1:
                 continue
 
-            # Ensure stats entries exist (for players not in player_info, e.g. coaches)
             for name in (attacker, victim, assister):
                 if name and name not in stats:
                     stats[name] = make_empty_stats()
                     kast_rounds[name] = set()
             
-            # Reset alive counts on round change
             if round_num != current_round:
                 current_round = round_num
                 t_alive = 5
@@ -371,11 +334,9 @@ def extract_demo(dem_path, output_dir):
                 bomb_planted = False
                 recent_deaths = [d for d in recent_deaths if d[2] == round_num]
             
-            # Determine sides
             victim_is_t = is_player_t_side_in_round(victim, round_num) if victim else False
             attacker_is_t = is_player_t_side_in_round(attacker, round_num) if attacker else False
             
-            #
             state_before = {'t_alive': t_alive, 'ct_alive': ct_alive, 'bomb_planted': bomb_planted}
             
             if victim_is_t:
@@ -386,13 +347,11 @@ def extract_demo(dem_path, output_dir):
             state_after = {'t_alive': t_alive, 'ct_alive': ct_alive, 'bomb_planted': bomb_planted}
             dp = rs_calc.calculate_delta_p(state_before, state_after)
             
-            #
             attacker_tier = eco_engine.classify_weapon_tier(weapon)
             victim_tier = 3  # Default assumption; we don't have victim weapon easily
             
             k_pts = eco_engine.get_duel_multiplier(attacker_tier, victim_tier, attacker_is_t)
             
-            #
             abs_dp = abs(dp)
             attacker_dp_share = abs_dp * CREDIT_FINAL_BLOW
             assister_dp_share = 0.0
@@ -403,13 +362,10 @@ def extract_demo(dem_path, output_dir):
                 assister_dp_share += flash_share
             
             if assister and not is_flash_assist:
-                # Damage assist gets proportional share of remaining
                 assister_dp_share = abs_dp * (1.0 - CREDIT_FINAL_BLOW)
             
-            #
             if victim:
                 stats[victim]["deaths"] += 1
-                # Eco death penalty: Tier 1/2 killed by Tier 5/6
                 death_penalty = eco_engine.get_eco_death_penalty(victim_tier, attacker_tier)
                 stats[victim]["death_penalty_sum"] += death_penalty
                 
@@ -417,7 +373,6 @@ def extract_demo(dem_path, output_dir):
                 stats[attacker]["kills"] += 1
                 stats[attacker]["eco_kpts"] += k_pts
                 
-                # Round swing with per-round cap
                 if round_num not in stats[attacker]["rs_per_round"]:
                     stats[attacker]["rs_per_round"][round_num] = 0.0
                 current_rs = stats[attacker]["rs_per_round"][round_num]
@@ -426,7 +381,6 @@ def extract_demo(dem_path, output_dir):
                     stats[attacker]["rs_per_round"][round_num] += capped_add
                     stats[attacker]["rs_impact"] += capped_add
                 
-                # Kills per round tracking
                 if round_num not in stats[attacker]["kills_per_round"]:
                     stats[attacker]["kills_per_round"][round_num] = 0
                 stats[attacker]["kills_per_round"][round_num] += 1
@@ -437,12 +391,10 @@ def extract_demo(dem_path, output_dir):
                     first_kill_tracker.add(round_num)
                     stats[attacker]["fk"] += 1
                 
-                # KAST: attacker got a Kill this round
                 kast_rounds[attacker].add(round_num)
             
             if assister and assister != attacker and assister != victim:
                 stats[assister]["assists"] += 1
-                # Round swing credit for assister
                 if round_num not in stats[assister]["rs_per_round"]:
                     stats[assister]["rs_per_round"][round_num] = 0.0
                 current_rs = stats[assister]["rs_per_round"][round_num]
@@ -451,33 +403,24 @@ def extract_demo(dem_path, output_dir):
                     stats[assister]["rs_per_round"][round_num] += capped_add
                     stats[assister]["rs_impact"] += capped_add
                 
-                # KAST: assister got an Assist this round
                 kast_rounds[assister].add(round_num)
             
-            #
-            # If this kill happened within TRADE_WINDOW of a teammate's death, 
-            # the dead teammate gets a "Traded" KAST credit
             if attacker and victim:
                 for (death_tick, dead_player, death_round) in recent_deaths:
                     if death_round != round_num:
                         continue
                     if (tick - death_tick) > TRADE_WINDOW_TICKS:
                         continue
-                    # dead_player was on the same team as attacker (attacker traded for them)
                     dead_is_t = is_player_t_side_in_round(dead_player, round_num)
                     if dead_is_t == attacker_is_t and dead_player != attacker:
                         kast_rounds[dead_player].add(round_num)
-                        # Trade rebate: award CREDIT_TRADE_REBATE of this kill's ΔP back
                         rebate = abs_dp * CREDIT_TRADE_REBATE
                         if dead_player in stats:
                             stats[dead_player]["rs_impact"] += rebate
             
-            # Record this death for future trade detection
             if victim:
                 recent_deaths.append((tick, victim, round_num))
 
-    #
-    # Players who survived a round (didn't die) get KAST credit for that round
     if "player_death" in events:
         df_death = events["player_death"]
         for rnd in range(1, num_rounds + 1):
@@ -488,12 +431,10 @@ def extract_demo(dem_path, output_dir):
                 v = safe_name(row.get("user_name", ""))
                 if v:
                     dead_this_round.add(v)
-            # Everyone who didn't die survived
             for pname in all_player_names:
                 if pname not in dead_this_round:
                     kast_rounds[pname].add(rnd)
 
-    #
     if "player_hurt" in events:
         df_hurt = events["player_hurt"]
         for _, row in df_hurt.iterrows():
@@ -504,13 +445,11 @@ def extract_demo(dem_path, output_dir):
                     stats[attacker] = make_empty_stats()
                 stats[attacker]["dmg"] += int(dmg_health)
 
-    #
     final_stats = []
 
     for player, s in stats.items():
         if not player:
             continue
-        # Skip players not in the actual match roster
         if player not in all_player_names:
             continue
         team = name_to_team.get(player, "Unknown")
@@ -519,20 +458,16 @@ def extract_demo(dem_path, output_dir):
             
         adr = s["dmg"] / num_rounds if num_rounds > 0 else 0
         
-        # KAST%: percentage of rounds with Kill, Assist, Survived, or Traded
         player_kast_count = len(kast_rounds.get(player, set()))
         kast_pct = (player_kast_count / num_rounds) * 100 if num_rounds > 0 else 0
         
-        # eco_adj_kpts: normalized per round as spec requires (Module 3 - 25% weight)
         eco_kpts_per_round = s["eco_kpts"] / num_rounds if num_rounds > 0 else 0
         
-        # Survival rating with eco death penalty
         base_survival = 1.0 - (s["deaths"] / num_rounds) if num_rounds > 0 else 0.0
         avg_death_penalty = s["death_penalty_sum"] / max(s["deaths"], 1)
         survival_rating = base_survival * (1.0 / avg_death_penalty) if avg_death_penalty > 0 else base_survival
         survival_rating = max(0.0, min(1.0, survival_rating))
         
-        # RCS: standard deviation of kill distribution across all rounds
         kpr_list = [s["kills_per_round"].get(r, 0) for r in range(1, num_rounds + 1)]
         rcs = Sabermetrics.calculate_rcs(kpr_list) if num_rounds > 0 else 0.0
         
@@ -553,7 +488,6 @@ def extract_demo(dem_path, output_dir):
             "xrws": 0.0
         })
     
-    # Sort by kills descending for readability
     final_stats.sort(key=lambda p: p["kills"], reverse=True)
         
     stats_out_file = os.path.join(output_dir, "match_stats.json")
@@ -561,7 +495,6 @@ def extract_demo(dem_path, output_dir):
         json.dump({"players": final_stats}, f, indent=2)
     print(f"[*] Wrote match_stats.json ({len(final_stats)} players)")
     
-    # Print summary table
     print(f"\n{'Player':>15} {'Team':>12} {'K':>3} {'D':>3} {'A':>3} {'ADR':>6} {'KAST':>6} {'EcoK':>6} {'Swing':>7} {'Surv':>6} {'RCS':>5}")
     print("-" * 95)
     for p in final_stats:
@@ -580,7 +513,6 @@ if __name__ == "__main__":
     base_out_dir = sys.argv[2] if len(sys.argv) > 2 else "extracted_match_data"
     
     if os.path.isdir(input_path):
-        # Scan directory for demos
         dem_files = [os.path.join(input_path, f) for f in os.listdir(input_path) if f.endswith(".dem")]
         print(f"[*] Found {len(dem_files)} demos in {input_path}")
         
@@ -588,7 +520,6 @@ if __name__ == "__main__":
             base = os.path.splitext(os.path.basename(dem_file))[0]
             out_dir = os.path.join(base_out_dir, base)
             
-            # Skip if already extracted
             if os.path.exists(out_dir) and os.path.exists(os.path.join(out_dir, "round_1.json")):
                 print(f"[*] Skipping {dem_file} (already extracted to {out_dir})")
                 continue
@@ -601,7 +532,6 @@ if __name__ == "__main__":
                 import traceback
                 traceback.print_exc()
     else:
-        # Single file
         base = os.path.splitext(os.path.basename(input_path))[0]
         out_dir = sys.argv[2] if len(sys.argv) > 2 else os.path.join(base_out_dir, base)
         extract_demo(input_path, out_dir)

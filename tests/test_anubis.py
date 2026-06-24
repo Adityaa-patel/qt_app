@@ -4,9 +4,7 @@ import json
 import glob
 from PIL import Image, ImageDraw
 
-# Try different scale values
 scales = [5.22, 5.24, 5.26, 5.28, 5.30]
-# Also pos_y
 pos_y_opts = [3328, 3310, 3300]
 
 def generate_heatmap(scale, pos_y, pos_x=-2796):

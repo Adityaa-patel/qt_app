@@ -46,7 +46,6 @@ private:
     int m_hp;
     double m_viewX;
     
-    // Status effects and gizmos
     QString m_activeWeapon;
     bool m_isBlinded;
     int m_blindedForTicks;

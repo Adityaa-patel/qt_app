@@ -28,7 +28,6 @@ DatabaseManager& DatabaseManager::instance() {
 bool DatabaseManager::initialize(const QString &dbPath) {
     if (m_initialized) return true;
 
-    // Ensure containing directory exists
     QFileInfo dbFileInfo(dbPath);
     QDir().mkpath(dbFileInfo.absolutePath());
 
@@ -40,13 +39,11 @@ bool DatabaseManager::initialize(const QString &dbPath) {
         return false;
     }
 
-    // Enable WAL mode for parallel read/write performance
     QSqlQuery walQuery(m_db);
     if (!walQuery.exec("PRAGMA journal_mode=WAL;")) {
         qDebug() << "Warning: Failed to set SQLite WAL mode:" << walQuery.lastError().text();
     }
 
-    // Enable foreign keys
     QSqlQuery fkQuery(m_db);
     if (!fkQuery.exec("PRAGMA foreign_keys=ON;")) {
         qDebug() << "Warning: Failed to enable SQLite foreign keys:" << fkQuery.lastError().text();
@@ -68,7 +65,6 @@ void DatabaseManager::close() {
 void DatabaseManager::createTables() {
     QSqlQuery query(m_db);
 
-    // Create Matches table
     QString createMatchesSql = 
         "CREATE TABLE IF NOT EXISTS matches ("
         "  match_id TEXT PRIMARY KEY,"
@@ -91,7 +87,6 @@ void DatabaseManager::createTables() {
         qDebug() << "Failed to create matches table:" << query.lastError().text();
     }
 
-    // Create Rounds table
     QString createRoundsSql =
         "CREATE TABLE IF NOT EXISTS rounds ("
         "  round_id TEXT PRIMARY KEY,"
@@ -113,7 +108,6 @@ void DatabaseManager::createTables() {
         qDebug() << "Failed to create rounds table:" << query.lastError().text();
     }
 
-    // Create Player Match Stats table
     QString createStatsSql =
         "CREATE TABLE IF NOT EXISTS player_match_stats ("
         "  stat_id INTEGER PRIMARY KEY AUTOINCREMENT,"
@@ -267,8 +261,6 @@ void DatabaseManager::runExtractionAndScan(const QString &demosDir, const QStrin
          << outputDir;
     process.setArguments(args);
     
-    // We want this to block so we don't start the UI without DB, 
-    // but we can pump events so UI doesn't freeze completely if called from UI thread
     process.start();
     if (!process.waitForStarted()) {
         if (progressCallback) progressCallback("Failed to start extraction process.");
@@ -279,7 +271,6 @@ void DatabaseManager::runExtractionAndScan(const QString &demosDir, const QStrin
         if (process.waitForReadyRead(100)) {
             QString out = process.readAllStandardOutput();
             if (progressCallback && !out.trimmed().isEmpty()) {
-                // Split by line and grab last valid line
                 QStringList lines = out.split('\n', Qt::SkipEmptyParts);
                 if (!lines.isEmpty()) {
                     progressCallback(lines.last().trimmed());
@@ -289,12 +280,10 @@ void DatabaseManager::runExtractionAndScan(const QString &demosDir, const QStrin
         QCoreApplication::processEvents();
     }
     
-    // Ensure we capture any remaining output and the process finishes gracefully
     process.waitForFinished();
     
     if (progressCallback) progressCallback("Extraction complete. Updating database...");
     
-    // Now scan
     scanExtractedData();
     
     if (progressCallback) progressCallback("Database update complete.");
@@ -303,7 +292,6 @@ void DatabaseManager::runExtractionAndScan(const QString &demosDir, const QStrin
 void DatabaseManager::scanExtractedData() {
     QDir extractedDir("/home/useryay/Projects/scrap/src_code/src/qt_app/extracted_match_data");
     
-    // Find all round_1.json files in subdirectories
     QDirIterator it(extractedDir.absolutePath(), QStringList() << "round_1.json", QDir::Files, QDirIterator::Subdirectories);
     
     if (!it.hasNext()) {
@@ -311,7 +299,6 @@ void DatabaseManager::scanExtractedData() {
         return;
     }
 
-    // Clear existing DB to prevent stale data
     m_db.transaction();
     QSqlQuery clearQuery(m_db);
     clearQuery.exec("DELETE FROM player_match_stats");
@@ -324,8 +311,6 @@ void DatabaseManager::scanExtractedData() {
         QDir matchDir = firstRoundInfo.dir();
         QString folderName = matchDir.dirName(); // This is like 'the-mongolz-vs-lynn-vision-ancient'
         
-        // Skip loose round files in the root extracted_match_data directory
-        // (these are stale artifacts from single-file extraction runs)
         if (folderName == extractedDir.dirName()) {
             qDebug() << "Skipping loose round_1.json in root directory:" << firstRoundPath;
             continue;
@@ -347,13 +332,11 @@ void DatabaseManager::scanExtractedData() {
         QString safeFolder = folderName;
         QString matchId = "extracted_" + safeFolder.replace("-", "_");
         
-        // Scan all rounds first to compute final scores
         QFileInfoList fileList = matchDir.entryInfoList(QStringList() << "round_*.json", QDir::Files, QDir::Name);
         
         int finalTeamAScore = 0;
         int finalTeamBScore = 0;
         
-        // Collect all round data
         struct RoundInfo {
             int roundNum;
             QString winningSide;
@@ -380,7 +363,6 @@ void DatabaseManager::scanExtractedData() {
             ri.tScore = rObj["tScore"].toInt();
             ri.ctScore = rObj["ctScore"].toInt();
             
-            // Track score: tTeam is team_a, ctTeam is team_b
             if (ri.winningTeam == tTeam) {
                 finalTeamAScore++;
             } else {
@@ -390,17 +372,14 @@ void DatabaseManager::scanExtractedData() {
             rounds.append(ri);
         }
         
-        // Determine overall winner
         QString winner = (finalTeamAScore > finalTeamBScore) ? tTeam : ctTeam;
         
-        // Add Match to DB with correct final scores
         addMatch(
             matchId, mapName, tTeam, ctTeam, finalTeamAScore, finalTeamBScore, winner, 
             "", "", "", "", "", "", 
             folderName + ".dem"
         );
         
-        // Insert all rounds
         for (const RoundInfo& ri : rounds) {
             QString roundId = matchId + QString("_%1").arg(ri.roundNum);
             
@@ -412,7 +391,6 @@ void DatabaseManager::scanExtractedData() {
             );
         }
 
-        // Parse and insert player stats
         QString statsFilePath = matchDir.absoluteFilePath("match_stats.json");
         QFile statsFile(statsFilePath);
         if (statsFile.open(QIODevice::ReadOnly)) {

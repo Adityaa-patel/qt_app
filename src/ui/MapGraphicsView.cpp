@@ -11,7 +11,6 @@ MapGraphicsView::MapGraphicsView(QWidget *parent)
   scene = new QGraphicsScene(this);
   setScene(scene);
 
-  // Setup the view to handle your CSS-like transforms cleanly
   setRenderHint(QPainter::Antialiasing);
   setRenderHint(QPainter::SmoothPixmapTransform);
   setTransformationAnchor(QGraphicsView::AnchorUnderMouse);
@@ -25,7 +24,6 @@ MapGraphicsView::MapGraphicsView(QWidget *parent)
   scene->addItem(upperMapItem);
   scene->addItem(heatmapItem);
 
-  // Remove scrollbars so it acts like a static div map container
   setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
   setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
   setAlignment(Qt::AlignLeft | Qt::AlignTop); // Crucial for manual zoom math
@@ -36,15 +34,12 @@ void MapGraphicsView::updateMap(const QString &mapName, bool isUpperView,
                                 double offsetX, double offsetY, double zoom) {
   currentIsUpperView = isUpperView;
 
-  // 1. Load Textures (Only if map changed)
   if (currentMapName != mapName) {
     currentMapName = mapName;
 
-    // Clear existing players on map switch
     qDeleteAll(m_playerItems);
     m_playerItems.clear();
 
-    // Use the absolute path to the map directory in workspace
     QString basePath = "/home/useryay/Projects/scrap/src_code/src/qt_app/map/";
     QString upperPath = basePath + mapName + "_radar_psd.png";
 
@@ -61,18 +56,13 @@ void MapGraphicsView::updateMap(const QString &mapName, bool isUpperView,
     }
   }
 
-  // 2. Handle Layering and Dimming (Equivalent to your CSS classes)
   if (isUpperView) {
-    // Upper view active: Lower is dim and underneath, Upper is bright and on
-    // top
     lowerMapItem->setZValue(0);
     lowerMapItem->setOpacity(0.4); // Dimmed
 
     upperMapItem->setZValue(1);
     upperMapItem->setOpacity(1.0); // Fullbright
   } else {
-    // Lower view active: Upper is dim and underneath, Lower is bright and on
-    // top
     upperMapItem->setZValue(0);
     upperMapItem->setOpacity(0.4); // Dimmed
 
@@ -80,8 +70,6 @@ void MapGraphicsView::updateMap(const QString &mapName, bool isUpperView,
     lowerMapItem->setOpacity(1.0); // Fullbright
   }
 
-  // 3. Apply zoom transform using native Qt pipeline
-  // Only apply the initial zoom on first load; after that zoom/pan is handled by event handlers
   if (!m_initialTransformApplied) {
     resetTransform();
     scale(zoom, zoom);
@@ -92,7 +80,6 @@ void MapGraphicsView::updateMap(const QString &mapName, bool isUpperView,
 
 QPointF MapGraphicsView::mapToRadar(const QString &mapName, double worldX,
                                     double worldY) {
-  // Default values if map name is unrecognized
   double pos_x = -3000;
   double pos_y = 3000;
   double scale = 5.0;
@@ -149,18 +136,15 @@ double MapGraphicsView::getAimLineLength(const QPointF &startPos,
   double x = startPos.x();
   double y = startPos.y();
 
-  // Raycast up to 3000 pixels
   while (length < 3000.0) {
     int px = static_cast<int>(x);
     int py = static_cast<int>(y);
 
-    // Bounds check
     if (px < 0 || px >= m_mapMask.width() || py < 0 ||
         py >= m_mapMask.height()) {
       break;
     }
 
-    // Check transparency (alpha < 10 to account for antialiased edges)
     if (qAlpha(m_mapMask.pixel(px, py)) < 10) {
       break;
     }
@@ -175,7 +159,6 @@ double MapGraphicsView::getAimLineLength(const QPointF &startPos,
 
 void MapGraphicsView::updatePlayers(const FrameData &frame,
                                     int animationDurationMs) {
-  // Hide all items first
   for (auto *item : m_playerItems) {
     item->setVisible(false);
   }
@@ -235,12 +218,10 @@ void MapGraphicsView::wheelEvent(QWheelEvent *event) {
     factor = zoomOutFactor;
   }
 
-  // Clamp check
   double newZoom = m_zoomFactor * factor;
   if (newZoom < 0.1 || newZoom > 10.0) return;
   m_zoomFactor = newZoom;
 
-  // AnchorUnderMouse handles zoom-to-pointer automatically
   scale(factor, factor);
 }
 
@@ -261,7 +242,6 @@ void MapGraphicsView::mouseMoveEvent(QMouseEvent *event) {
     QPoint delta = event->pos() - m_lastMousePos;
     m_lastMousePos = event->pos();
 
-    // Pan by adjusting scrollbar values (works reliably with AnchorUnderMouse)
     horizontalScrollBar()->setValue(horizontalScrollBar()->value() - delta.x());
     verticalScrollBar()->setValue(verticalScrollBar()->value() - delta.y());
     event->accept();

@@ -4,7 +4,6 @@
 GrenadeOverlayManager::GrenadeOverlayManager(QGraphicsScene *scene, QObject *parent)
     : QObject(parent), m_scene(scene) 
 {
-    // Initialize the selection gizmo
     m_marqueeGizmo = new QGraphicsRectItem();
     
     QPen gizmoPen(Qt::white);
@@ -20,8 +19,6 @@ GrenadeOverlayManager::GrenadeOverlayManager(QGraphicsScene *scene, QObject *par
 }
 
 GrenadeOverlayManager::~GrenadeOverlayManager() {
-    // QGraphicsScene takes ownership of items, so we don't strictly need to delete them manually,
-    // but we should clear our map.
     m_trailItems.clear();
 }
 
@@ -35,7 +32,6 @@ void GrenadeOverlayManager::updateOverlay(
     const QRectF& selectionRect,
     std::optional<RectSelectionType> rectType) 
 {
-    // 1. Handle Rect Gizmo
     if (!selectionRect.isNull() && selectionRect.isValid()) {
         m_marqueeGizmo->setRect(selectionRect);
         m_marqueeGizmo->setVisible(true);
@@ -43,10 +39,8 @@ void GrenadeOverlayManager::updateOverlay(
         m_marqueeGizmo->setVisible(false);
     }
 
-    // Keep track of which IDs we processed this tick so we can cull old ones
     QSet<int> processedIds;
 
-    // 2. Iterate Cache (Replacing the Object.entries().filter().map() chain)
     for (auto it = projectileCache.constBegin(); it != projectileCache.constEnd(); ++it) {
         int uniqueId = it.key();
         const ProjectileInfo& p = it.value();
@@ -54,7 +48,6 @@ void GrenadeOverlayManager::updateOverlay(
         bool hasSelectedCache = !selectedProjectileIds.isEmpty();
         bool isSelected = selectedProjectileIds.contains(uniqueId);
         
-        // Filter logic: Either the player is active, OR this specific projectile is explicitly selected
         if (activePlayers.contains(p.throwerSteamId) || (hasSelectedCache && isSelected)) {
             
             bool isHovered = (hoveredProjectileId == uniqueId);
@@ -65,7 +58,6 @@ void GrenadeOverlayManager::updateOverlay(
         }
     }
 
-    // 3. Cleanup old trails that no longer meet the filter criteria
     for (auto it = m_trailItems.begin(); it != m_trailItems.end();) {
         if (!processedIds.contains(it.key())) {
             m_scene->removeItem(it.value());
@@ -80,7 +72,6 @@ void GrenadeOverlayManager::updateOverlay(
 void GrenadeOverlayManager::drawTrail(int uniqueId, const ProjectileInfo& p, bool isUpperView, bool isActive, bool isHovered, bool isDisabled) {
     QGraphicsPathItem *trailItem;
     
-    // Check if we already created an item for this projectile
     if (m_trailItems.contains(uniqueId)) {
         trailItem = m_trailItems.value(uniqueId);
     } else {
@@ -89,7 +80,6 @@ void GrenadeOverlayManager::drawTrail(int uniqueId, const ProjectileInfo& p, boo
         m_trailItems.insert(uniqueId, trailItem);
     }
 
-    // Construct the trajectory path
     QPainterPath path;
     if (!p.positions.isEmpty()) {
         path.moveTo(p.positions.first().x, p.positions.first().y);
@@ -99,7 +89,6 @@ void GrenadeOverlayManager::drawTrail(int uniqueId, const ProjectileInfo& p, boo
     }
     trailItem->setPath(path);
 
-    // Styling logic
     QPen pen;
     pen.setCosmetic(true); // Replaces React scaleFactor magic!
     
@@ -119,6 +108,5 @@ void GrenadeOverlayManager::drawTrail(int uniqueId, const ProjectileInfo& p, boo
     
     trailItem->setPen(pen);
     
-    // Z-Value handling (so hovered lines draw on top of others)
     trailItem->setZValue(isHovered ? 10 : (isActive ? 5 : 1));
 }

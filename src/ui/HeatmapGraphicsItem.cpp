@@ -34,7 +34,6 @@ void HeatmapGraphicsItem::updateData(const QVector<PlayerFrameData>& frames, dou
     QPainter painter(&m_cachedImage);
     painter.setRenderHint(QPainter::Antialiasing, false);
 
-    // Transparent red/blue dots
     QColor tColor(229, 107, 63, 160);
     QColor ctColor(74, 144, 226, 160);
 
@@ -44,7 +43,6 @@ void HeatmapGraphicsItem::updateData(const QVector<PlayerFrameData>& frames, dou
         int py = static_cast<int>(pos.y() - m_mapBounds.y());
 
         if (px >= 0 && px < imgW && py >= 0 && py < imgH) {
-            // Drop points that fall onto the completely transparent part of the radar map
             if (!mapMask.isNull() && qAlpha(mapMask.pixel(px, py)) < 10) {
                 continue;
             }

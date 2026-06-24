@@ -21,7 +21,6 @@ MatchesFilterWidget::MatchesFilterWidget(QWidget *parent)
     m_matchListView->setModel(m_matchModel);
     m_roundListView->setModel(m_roundModel);
 
-    // Connect signals
     connect(m_searchEdit1, &QLineEdit::textChanged, this, &MatchesFilterWidget::onFilterChanged);
     connect(m_searchEdit2, &QLineEdit::textChanged, this, &MatchesFilterWidget::onFilterChanged);
     
@@ -33,7 +32,6 @@ MatchesFilterWidget::MatchesFilterWidget(QWidget *parent)
     connect(m_roundListView, &QListView::clicked, this, &MatchesFilterWidget::onRoundSelected);
     connect(m_analyticsBtn, &QPushButton::clicked, this, &MatchesFilterWidget::onRunAnalyticsClicked);
 
-    // Set initial state
     m_roundListView->setEnabled(false);
     m_analyticsBtn->setEnabled(false);
 }
@@ -43,7 +41,6 @@ void MatchesFilterWidget::createUI() {
     mainLayout->setContentsMargins(10, 10, 10, 10);
     mainLayout->setSpacing(12);
 
-    // 1. Header with Title and Rescan Button
     QHBoxLayout *headerLayout = new QHBoxLayout();
     QLabel *titleLabel = new QLabel("MATCH FILTERING SYSTEM", this);
     titleLabel->setObjectName("titleLabel");
@@ -54,7 +51,6 @@ void MatchesFilterWidget::createUI() {
     QPushButton *rescanBtn = new QPushButton("Rescan Demos", this);
     rescanBtn->setToolTip("Scan for newly extracted match data in the extracted_match_data folder");
     rescanBtn->setCursor(Qt::PointingHandCursor);
-    // Use a lighter/different style for this utility button
     rescanBtn->setStyleSheet(
         "QPushButton { background: #2d2d37; border: 1px solid #3e3e4f; border-radius: 4px; color: #a0a0a5; padding: 4px 8px; font-size: 10px; font-weight: normal; }"
         "QPushButton:hover { background: #3e3e4f; color: white; }"
@@ -67,7 +63,6 @@ void MatchesFilterWidget::createUI() {
     connect(rescanBtn, &QPushButton::clicked, this, [this]() {
         m_statusLabel->setStyleSheet("color: #ffaa00; font-size: 11px;");
         
-        // Pass a lambda to update the status label during extraction
         DatabaseManager::instance().runExtractionAndScan(
             "/home/useryay/Projects/scrap/src_code/src/qt_app/demos",
             "/home/useryay/Projects/scrap/src_code/src/qt_app/extracted_match_data",
@@ -82,7 +77,6 @@ void MatchesFilterWidget::createUI() {
         m_statusLabel->setStyleSheet("color: #00ff66; font-size: 11px;");
     });
 
-    // 2. Search Box Inputs
     QVBoxLayout *searchLayout = new QVBoxLayout();
     searchLayout->setSpacing(6);
 
@@ -98,7 +92,6 @@ void MatchesFilterWidget::createUI() {
 
     mainLayout->addLayout(searchLayout);
 
-    // 3. Round Checkboxes
     QGroupBox *roundGroup = new QGroupBox("Round Options", this);
     QHBoxLayout *checkLayout = new QHBoxLayout(roundGroup);
     checkLayout->setContentsMargins(8, 8, 8, 8);
@@ -114,10 +107,8 @@ void MatchesFilterWidget::createUI() {
 
     mainLayout->addWidget(roundGroup);
 
-    // 4. Splitter for Match List and Round List
     QSplitter *listSplitter = new QSplitter(Qt::Vertical, this);
     
-    // Match List Container
     QWidget *matchContainer = new QWidget(listSplitter);
     QVBoxLayout *matchLayout = new QVBoxLayout(matchContainer);
     matchLayout->setContentsMargins(0, 0, 0, 0);
@@ -130,7 +121,6 @@ void MatchesFilterWidget::createUI() {
     matchLayout->addWidget(m_matchListView);
     listSplitter->addWidget(matchContainer);
 
-    // Round List Container
     QWidget *roundContainer = new QWidget(listSplitter);
     QVBoxLayout *roundLayout = new QVBoxLayout(roundContainer);
     roundLayout->setContentsMargins(0, 0, 0, 0);
@@ -147,7 +137,6 @@ void MatchesFilterWidget::createUI() {
     listSplitter->setStretchFactor(1, 2);
     mainLayout->addWidget(listSplitter, 1);
 
-    // 5. Ingestion Progress & Analytics Button
     m_statusLabel = new QLabel("SQLite Database Ready", this);
     m_statusLabel->setStyleSheet("color: #00ff66; font-size: 11px;");
     mainLayout->addWidget(m_statusLabel);
@@ -253,7 +242,6 @@ QString MatchesFilterWidget::buildSqlFilter(const QString &box1, const QString &
     QString whereClause;
 
     if (allTeams.size() >= 2) {
-        // Multi-team search
         QString t1 = allTeams[0];
         QString t2 = allTeams[1];
         whereClause = QString("(((team_a LIKE '%%1%' AND team_b LIKE '%%2%') OR (team_a LIKE '%%2%' AND team_b LIKE '%%1%')))")
@@ -274,7 +262,6 @@ QString MatchesFilterWidget::buildSqlFilter(const QString &box1, const QString &
             whereClause += " AND " + extraClauses.join(" AND ");
         }
     } else {
-        // Regular search
         QString clause1_A = buildBoxClause(c1, "A");
         QString clause1_B = buildBoxClause(c1, "B");
         QString clause2_A = buildBoxClause(c2, "A");
@@ -304,7 +291,6 @@ QString MatchesFilterWidget::getSearchedTeamName() {
                 return part.mid(5).trimmed();
             }
         }
-        // If no team: prefix is found, check if it matches team names
         for (const QString &part : parts) {
             if (!part.contains(":")) {
                 return part; // Return first raw search term
@@ -322,8 +308,6 @@ void MatchesFilterWidget::updateMatchQuery() {
     QString box1Text = m_searchEdit1->text().trimmed();
     QString box2Text = m_searchEdit2->text().trimmed();
 
-    // The display_name will be column 0, and match_id will be column 1.
-    // We display column 0 in QListView, and use column 1 for internal operations.
     QString queryStr = 
         "SELECT "
         "  team_a || ' (' || team_a_score || ') vs (' || team_b_score || ') ' || team_b || ' [' || map_name || ']' AS display_name, "
@@ -410,11 +394,9 @@ void MatchesFilterWidget::onRoundSelected(const QModelIndex &index) {
 }
 
 void MatchesFilterWidget::onFilterChanged() {
-    // If the sender is one of the search boxes, update matches.
     if (sender() == m_searchEdit1 || sender() == m_searchEdit2) {
         updateMatchQuery();
     }
-    // Update rounds because filters or match selection changed.
     updateRoundQuery();
 }
 
@@ -424,7 +406,6 @@ void MatchesFilterWidget::onRunAnalyticsClicked() {
 
     QString matchId = m_matchModel->index(matchIndex.row(), 1).data().toString();
 
-    // Gather rounds currently visible in the rounds model
     QVector<int> rounds;
     QModelIndexList selectedRounds = m_roundListView->selectionModel()->selectedRows();
     
@@ -439,7 +420,6 @@ void MatchesFilterWidget::onRunAnalyticsClicked() {
         }
     }
 
-    // Determine target side filter
     QString side = "";
     if (m_ctCheckbox->isChecked() && !m_tCheckbox->isChecked()) side = "CT";
     else if (m_tCheckbox->isChecked() && !m_ctCheckbox->isChecked()) side = "T";
@@ -459,6 +439,5 @@ void MatchesFilterWidget::onIndexerCompleted(int matchCount, int roundCount) {
     m_statusLabel->setText(QString("Indexed: %1 Matches, %2 Rounds").arg(matchCount).arg(roundCount));
     m_statusLabel->setStyleSheet("color: #00ff66; font-size: 11px;");
     
-    // Refresh UI
     updateMatchQuery();
 }

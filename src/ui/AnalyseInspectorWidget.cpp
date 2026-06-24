@@ -6,7 +6,6 @@ AnalyseInspectorWidget::AnalyseInspectorWidget(QWidget *parent) : QWidget(parent
     m_mainLayout->setSpacing(10);
     m_mainLayout->setContentsMargins(10, 10, 10, 10);
 
-    // 1. Progress Bar Section
     m_progressLabel = new QLabel("Loading rounds...", this);
     m_progressLabel->setStyleSheet("color: #666666; font-size: 12px;");
     m_mainLayout->addWidget(m_progressLabel);
@@ -16,7 +15,6 @@ AnalyseInspectorWidget::AnalyseInspectorWidget(QWidget *parent) : QWidget(parent
     m_progressBar->setFixedHeight(15);
     m_mainLayout->addWidget(m_progressBar);
 
-    // 2. Analysis Type Segmented Control (Default / Heatmap / Grenades)
     m_analysisTypeGroup = new QButtonGroup(this);
     m_analysisTypeGroup->setExclusive(true); // Single select
     QMap<QString, QString> analysisOptions = {
@@ -24,16 +22,13 @@ AnalyseInspectorWidget::AnalyseInspectorWidget(QWidget *parent) : QWidget(parent
     };
     m_mainLayout->addWidget(createSegmentedControl(analysisOptions, m_analysisTypeGroup));
     
-    // Connect the group to emit our signal and toggle specific UI parts
     connect(m_analysisTypeGroup, &QButtonGroup::idToggled, this, &AnalyseInspectorWidget::onAnalysisTypeToggled);
 
-    // 3. Sides Control (T / CT)
     m_sideGroup = new QButtonGroup(this);
     m_sideGroup->setExclusive(false); // Multi-select (allow both T and CT)
     QMap<QString, QString> sideOptions = {{"T", "T"}, {"CT", "CT"}};
     m_mainLayout->addWidget(createSegmentedControl(sideOptions, m_sideGroup, true));
 
-    // 4. Heatmap Smoothing Slider (Hidden by default)
     m_heatmapControlsWidget = new QWidget(this);
     QHBoxLayout *heatmapLayout = new QHBoxLayout(m_heatmapControlsWidget);
     heatmapLayout->addWidget(new QLabel("Smoothing", this));
@@ -49,10 +44,8 @@ AnalyseInspectorWidget::AnalyseInspectorWidget(QWidget *parent) : QWidget(parent
     m_heatmapControlsWidget->setVisible(false);
     m_mainLayout->addWidget(m_heatmapControlsWidget);
 
-    // Add a stretch so everything aligns to the top
     m_mainLayout->addStretch();
 
-    // 5. Footer (Matches Button & Round Count)
     QHBoxLayout *footerLayout = new QHBoxLayout();
     m_matchesButton = new QPushButton(QIcon(":/icons/search.png"), " Matches", this);
     connect(m_matchesButton, &QPushButton::clicked, this, &AnalyseInspectorWidget::matchesButtonClicked);
@@ -66,7 +59,6 @@ AnalyseInspectorWidget::AnalyseInspectorWidget(QWidget *parent) : QWidget(parent
     m_mainLayout->addLayout(footerLayout);
 }
 
-// Reusable helper to create the button groups (Replaces your React MultiSelectButtonGroup)
 QWidget* AnalyseInspectorWidget::createSegmentedControl(const QMap<QString, QString>& options, QButtonGroup* outGroup, bool multiSelect) {
     QWidget *container = new QWidget(this);
     QHBoxLayout *layout = new QHBoxLayout(container);
@@ -79,7 +71,6 @@ QWidget* AnalyseInspectorWidget::createSegmentedControl(const QMap<QString, QStr
         btn->setCheckable(true);
         btn->setProperty("optionKey", it.key()); // Store the original key
         
-        // CSS to make them look like segmented controls
         btn->setStyleSheet(
             "QPushButton { background-color: #333; color: #CCC; border: 1px solid #444; padding: 5px; }"
             "QPushButton:checked { background-color: #007BFF; color: white; border: 1px solid #0056b3; }"
@@ -99,7 +90,6 @@ void AnalyseInspectorWidget::onAnalysisTypeToggled(int id, bool checked) {
     QAbstractButton *btn = m_analysisTypeGroup->button(id);
     QString type = btn->property("optionKey").toString();
     
-    // Conditionally show/hide UI elements
     m_heatmapControlsWidget->setVisible(type == "heatmap");
     
     emit analysisTypeChanged(type);

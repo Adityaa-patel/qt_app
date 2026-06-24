@@ -16,13 +16,11 @@ public:
     explicit MarqueeSelectionTool(QGraphicsScene *scene, QObject *parent = nullptr);
     ~MarqueeSelectionTool() = default;
 
-    // Call these from your MapGraphicsView's mouse event overrides
     void handleMousePress(QGraphicsSceneMouseEvent *event);
     void handleMouseMove(QGraphicsSceneMouseEvent *event);
     void handleMouseRelease(QGraphicsSceneMouseEvent *event);
 
 signals:
-    // Replaces your React rectChanged callback
     void selectionChanged(std::optional<QRectF> rect, const QString& rectType, bool dragStart, bool dragEnd);
 
 private:

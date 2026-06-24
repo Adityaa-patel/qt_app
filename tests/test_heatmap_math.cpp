@@ -6,9 +6,7 @@ struct PlayerFrameData { double x, y; };
 
 int main() {
     std::vector<PlayerFrameData> points;
-    // T spawn point
     points.push_back({-154.0, -1503.1});
-    // CT spawn point
     points.push_back({-560.0, 2192.0});
 
     double pos_x = -2796;

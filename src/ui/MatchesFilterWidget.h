@@ -53,7 +53,6 @@ private:
     QString buildBoxClause(const FilterCriteria &c, const QString &side);
     QString getSearchedTeamName();
 
-    // UI Components
     QLineEdit *m_searchEdit1;
     QLineEdit *m_searchEdit2;
     

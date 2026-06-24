@@ -21,7 +21,6 @@ void GrenadeTrailItem::updateData(
     m_disabled = disabled;
     m_selectionType = selectionType;
 
-    // 1. Construct the Trajectory Path
     m_trailPath.clear();
     m_trailPath.moveTo(m_throwerPos);
     
@@ -30,11 +29,9 @@ void GrenadeTrailItem::updateData(
     }
     m_trailPath.lineTo(m_landingPos);
 
-    // 2. Calculate bounding box (Includes path, endpoints, and a small buffer for line thickness)
     m_bounds = m_trailPath.boundingRect().united(QRectF(m_throwerPos, QSizeF(0,0))).united(QRectF(m_landingPos, QSizeF(0,0)));
     m_bounds.adjust(-10, -10, 10, 10); 
 
-    // Tell Qt to schedule a redraw
     update();
 }
 
@@ -48,7 +45,6 @@ void GrenadeTrailItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *
 
     painter->setRenderHint(QPainter::Antialiasing);
 
-    // --- 1. Color & Styling Logic (Translating the React conditionals) ---
     int alpha = m_active ? 255 : 127; // 1.0 or 0.5 opacity
     
     QColor baseColor = m_active ? QColor(224, 224, 224, alpha) : QColor(192, 192, 192, alpha);
@@ -69,7 +65,6 @@ void GrenadeTrailItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *
         landingColor = hoverColor;
     }
 
-    // --- 2. Draw the Trajectory Line ---
     if (!m_disabled) {
         QPen trailPen(baseColor);
         trailPen.setCosmetic(true); // Replaces scaleFactor math!
@@ -84,7 +79,6 @@ void GrenadeTrailItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *
         painter->drawPath(m_trailPath);
     }
 
-    // --- 3. Draw the Thrower Start Circle ---
     if (m_selectionType != RectSelectionType::Landing || !m_disabled) {
         QPen throwerPen(throwerColor);
         throwerPen.setCosmetic(true);
@@ -93,17 +87,14 @@ void GrenadeTrailItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *
         painter->setPen(throwerPen);
         painter->setBrush(Qt::transparent); // fill="rgb(0,0,0,0)"
         
-        // Fixed radius of 4 pixels (Cosmetic)
         painter->drawEllipse(m_throwerPos, 4.0, 4.0); 
     }
 
-    // --- 4. Draw the Landing "X" ---
     QPen landingPen(landingColor);
     landingPen.setCosmetic(true);
     landingPen.setWidth(m_active ? 2 : 1);
     painter->setPen(landingPen);
 
-    // Fixed radius of 3 pixels for the X (Cosmetic)
     double r = 3.0; 
     painter->drawLine(m_landingPos + QPointF(-r, -r), m_landingPos + QPointF(r, r));
     painter->drawLine(m_landingPos + QPointF(r, -r), m_landingPos + QPointF(-r, r));

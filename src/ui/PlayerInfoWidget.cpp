@@ -12,7 +12,6 @@ PlayerInfoWidget::PlayerInfoWidget(QWidget *parent)
     m_mainLayout->setContentsMargins(10, 10, 10, 10);
     m_mainLayout->setSpacing(5);
     
-    // T Team Section
     m_tTeamLabel = new QLabel("TERRORISTS");
     m_tTeamLabel->setStyleSheet("color: #e0a639; font-weight: bold; font-size: 13px; letter-spacing: 1px;");
     m_mainLayout->addWidget(m_tTeamLabel);
@@ -25,7 +24,6 @@ PlayerInfoWidget::PlayerInfoWidget(QWidget *parent)
     
     m_mainLayout->addSpacing(15);
     
-    // CT Team Section
     m_ctTeamLabel = new QLabel("COUNTER-TERRORISTS");
     m_ctTeamLabel->setStyleSheet("color: #0078d7; font-weight: bold; font-size: 13px; letter-spacing: 1px;");
     m_mainLayout->addWidget(m_ctTeamLabel);
@@ -87,7 +85,6 @@ PlayerInfoWidget::PlayerRow PlayerInfoWidget::createPlayerRow() {
 }
 
 void PlayerInfoWidget::updateData(const FrameData &frame) {
-    // T Team
     for (int i = 0; i < 5; ++i) {
         if (i < frame.t.players.size()) {
             updateRow(m_tRows[i], frame.t.players[i], i + 1);
@@ -97,7 +94,6 @@ void PlayerInfoWidget::updateData(const FrameData &frame) {
         }
     }
     
-    // CT Team
     for (int i = 0; i < 5; ++i) {
         if (i < frame.ct.players.size()) {
             updateRow(m_ctRows[i], frame.ct.players[i], i + 1);
@@ -125,7 +121,6 @@ void PlayerInfoWidget::updateRow(PlayerRow& row, const PlayerFrameData& player, 
         row.cashLabel->setStyleSheet("color: #00ff66; font-weight: bold; font-size: 11px; border: none;");
         row.hpLabel->setStyleSheet("color: #a0a0a5; font-size: 10px; font-weight: bold; border: none;");
         
-        // Remove 'weapon_' prefix
         QString weaponName = player.activeWeapon;
         if (weaponName.startsWith("weapon_")) {
             weaponName = weaponName.mid(7);
@@ -134,7 +129,6 @@ void PlayerInfoWidget::updateRow(PlayerRow& row, const PlayerFrameData& player, 
         
         row.hpBar->setValue(player.hp);
         
-        // Dynamic HP color
         QString barColor = "#00ff66"; // Green
         if (player.hp <= 20) barColor = "#ff4444"; // Red
         else if (player.hp <= 50) barColor = "#ffaa00"; // Yellow

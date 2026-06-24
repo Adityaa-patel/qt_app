@@ -28,7 +28,6 @@ private:
 
     QLabel* m_titleLabel;
     
-    // Classic tab elements
     QLabel* m_teamALabel;
     QLabel* m_teamBLabel;
     QTableView* m_teamATable;
@@ -36,7 +35,6 @@ private:
     QSqlQueryModel* m_teamAModel;
     QSqlQueryModel* m_teamBModel;
 
-    // Sabermetrics tab elements
     QLabel* m_saberTeamALabel;
     QLabel* m_saberTeamBLabel;
     QTableView* m_saberTeamATable;

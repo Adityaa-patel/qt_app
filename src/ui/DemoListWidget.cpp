@@ -24,7 +24,6 @@ void DemoListWidget::createUI() {
     mainLayout->setContentsMargins(8, 8, 8, 8);
     mainLayout->setSpacing(8);
 
-    // ===== Folder Selection Section =====
     QLabel *folderLabel = new QLabel("Demo Folder:");
     folderLabel->setStyleSheet("font-weight: bold; margin-bottom: 4px;");
     mainLayout->addWidget(folderLabel);
@@ -48,7 +47,6 @@ void DemoListWidget::createUI() {
 
     mainLayout->addLayout(folderLayout);
 
-    // ===== Search Section =====
     QLabel *searchLabel = new QLabel("Search:");
     searchLabel->setStyleSheet("font-weight: bold; margin-top: 8px; margin-bottom: 4px;");
     mainLayout->addWidget(searchLabel);
@@ -59,14 +57,12 @@ void DemoListWidget::createUI() {
             this, &DemoListWidget::onSearchTextChanged);
     mainLayout->addWidget(m_searchEdit);
 
-    // ===== Filters Section =====
     QGroupBox *filterGroup = new QGroupBox("Filters");
     filterGroup->setStyleSheet("QGroupBox { font-weight: bold; } QGroupBox::title { margin-top: 6px; }");
     QVBoxLayout *filterLayout = new QVBoxLayout(filterGroup);
     filterLayout->setContentsMargins(8, 8, 8, 8);
     filterLayout->setSpacing(6);
 
-    // File type filters
     QLabel *typeLabel = new QLabel("File Type:");
     typeLabel->setStyleSheet("margin-top: 4px;");
     filterLayout->addWidget(typeLabel);
@@ -81,7 +77,6 @@ void DemoListWidget::createUI() {
     connect(m_demFilesCheckbox, &QCheckBox::stateChanged, this, &DemoListWidget::onFilterChanged);
     filterLayout->addWidget(m_demFilesCheckbox);
 
-    // Sort options
     QLabel *sortLabel = new QLabel("Sort By:");
     sortLabel->setStyleSheet("margin-top: 8px;");
     filterLayout->addWidget(sortLabel);
@@ -100,7 +95,6 @@ void DemoListWidget::createUI() {
     filterLayout->addStretch();
     mainLayout->addWidget(filterGroup);
 
-    // ===== Demo List Section =====
     QLabel *listLabel = new QLabel("Available Demos:");
     listLabel->setStyleSheet("font-weight: bold; margin-top: 8px; margin-bottom: 4px;");
     mainLayout->addWidget(listLabel);
@@ -180,7 +174,6 @@ void DemoListWidget::applyFilters() {
         QString fileName = fileInfo.fileName();
         QString suffix = fileInfo.suffix().toLower();
 
-        // Apply file type filters
         bool typeMatch = false;
         if (suffix == "json" && m_jsonFilesCheckbox->isChecked()) {
             typeMatch = true;
@@ -191,7 +184,6 @@ void DemoListWidget::applyFilters() {
 
         if (!typeMatch) continue;
 
-        // Apply search filter
         if (!searchText.isEmpty() && !fileName.toLower().contains(searchText)) {
             continue;
         }
@@ -199,33 +191,26 @@ void DemoListWidget::applyFilters() {
         m_filteredDemos.append(demoPath);
     }
 
-    // Apply sorting
     int sortIndex = m_sortComboBox->currentIndex();
     if (sortIndex == 0) {
-        // Modified (Newest First) - already sorted by default
     } else if (sortIndex == 1) {
-        // Modified (Oldest First)
         std::reverse(m_filteredDemos.begin(), m_filteredDemos.end());
     } else if (sortIndex == 2) {
-        // Name (A-Z)
         std::sort(m_filteredDemos.begin(), m_filteredDemos.end(),
                   [](const QString &a, const QString &b) {
                       return QFileInfo(a).fileName() < QFileInfo(b).fileName();
                   });
     } else if (sortIndex == 3) {
-        // Name (Z-A)
         std::sort(m_filteredDemos.begin(), m_filteredDemos.end(),
                   [](const QString &a, const QString &b) {
                       return QFileInfo(a).fileName() > QFileInfo(b).fileName();
                   });
     } else if (sortIndex == 4) {
-        // File Size (Largest)
         std::sort(m_filteredDemos.begin(), m_filteredDemos.end(),
                   [](const QString &a, const QString &b) {
                       return QFileInfo(a).size() > QFileInfo(b).size();
                   });
     } else if (sortIndex == 5) {
-        // File Size (Smallest)
         std::sort(m_filteredDemos.begin(), m_filteredDemos.end(),
                   [](const QString &a, const QString &b) {
                       return QFileInfo(a).size() < QFileInfo(b).size();
@@ -247,7 +232,6 @@ void DemoListWidget::populateDemoList(const QStringList &files) {
         QListWidgetItem *item = new QListWidgetItem(displayText);
         item->setData(Qt::UserRole, filePath);
         
-        // Add icon based on file type
         if (fileInfo.suffix().toLower() == "json") {
             item->setIcon(QApplication::style()->standardIcon(QStyle::SP_FileDialogDetailedView));
         } else if (fileInfo.suffix().toLower() == "dem") {

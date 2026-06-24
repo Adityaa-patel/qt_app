@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """
 analytics_engine.py - CS2Demoo Advanced Sabermetrics & ML Pipeline
 Build V1.0 - Predictive Win Share and Markov-Chain Probability Engines
@@ -11,31 +10,22 @@ import numpy as np
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import roc_auc_score, brier_score_loss
 
-# Module 1: Economy-Adjusted Event Engine
 
-# Comprehensive weapon cost mapping covering all CS2 demo weapon names
 WEAPON_COSTS = {
-    # Tier 1: Snipers
     "awp": 4750, "g3sg1": 5000, "scar20": 5000,
-    # Tier 2: Premium Rifles
     "ak47": 2700, "m4a1": 3100, "m4a1_silencer": 2900,
     "m4a1_silencer_off": 2900, "aug": 3300, "sg556": 3000,
-    # Tier 3: Secondary Rifles
     "galilar": 1800, "famas": 2050,
-    # Tier 4: SMGs / Heavies
     "mac10": 1050, "mp9": 1250, "ump45": 1200, "p90": 2350,
     "mp7": 1500, "mp5sd": 1500, "bizon": 1400,
     "xm1014": 2000, "mag7": 1300, "nova": 1050,
     "sawedoff": 1100, "negev": 1700, "m249": 5200,
-    # Tier 5: Upgraded Pistols
     "deagle": 700, "revolver": 700, "tec9": 500,
     "fiveseven": 500, "cz75a": 500, "p250": 300,
     "elite": 300,
-    # Tier 6: Starter Pistols / Knife
     "glock": 200, "hkp2000": 200, "usp_silencer": 200,
     "knife": 0, "knife_t": 0, "bayonet": 0,
     "c4": 0, "taser": 200,
-    # Grenades (minimal cost, treat as tier 6 for weapon-based classification)
     "hegrenade": 0, "flashbang": 0, "smokegrenade": 0,
     "molotov": 0, "incgrenade": 0, "decoy": 0,
 }
@@ -100,22 +90,17 @@ class EconomyEngine:
         """
         tier_diff = victim_tier - attacker_tier
 
-        # Base 50-50 duel probability
         p_win = 0.50
 
-        # Adjust based on tier differential (~5% per tier difference)
         p_win += (tier_diff * 0.05)
 
-        # Side bias (CT has slight defensive advantage on rifles)
         if not is_attacker_t_side and attacker_tier <= 3:
             p_win += 0.02
         elif is_attacker_t_side and attacker_tier <= 3:
             p_win -= 0.02
 
-        # Clamp probability
         p_win = max(0.05, min(0.95, p_win))
 
-        # K_pts = (1 - P_win) / 0.5
         k_pts = (1.0 - p_win) / 0.5
 
         return round(k_pts, 3)
@@ -131,11 +116,9 @@ class EconomyEngine:
         return 1.0
 
 
-# Module 2: Round Swing Calculator
 
 class RoundSwingCalculator:
     def __init__(self):
-        # (T_alive, CT_alive) -> T win probability
         self.advantage_matrix = {
             (5, 5): 0.48, (5, 4): 0.65, (4, 5): 0.32,
             (5, 3): 0.78, (3, 5): 0.18,
@@ -162,7 +145,6 @@ class RoundSwingCalculator:
 
         prob = self.advantage_matrix.get((t_alive, ct_alive))
         if prob is None:
-            # Fallback to ratio-based estimate
             prob = t_alive / (t_alive + ct_alive)
 
         if bomb_planted:
@@ -181,15 +163,11 @@ class RoundSwingCalculator:
         return p_after - p_before
 
 
-# Module 3 & 4: Sabermetrics
 
-# Maximum ΔP credit per round to prevent blowout distortion (Module 3 cap)
 MAX_ROUND_SWING_PER_ROUND = 0.35
 
-# Trade window: 5 seconds * 64 ticks/sec = 320 ticks
 TRADE_WINDOW_TICKS = 320
 
-# Credit distribution percentages (Module 2.3)
 CREDIT_FINAL_BLOW = 0.60
 CREDIT_FLASH_ASSIST = 0.10
 CREDIT_TRADE_REBATE = 0.15
@@ -223,11 +201,9 @@ class Sabermetrics:
         return 1.0
 
 
-# Module 5: ML Pipeline
 
 class MLPredictor:
     def __init__(self):
-        # Ridge Regression (L2) Logistic Model
         self.model = LogisticRegression(penalty='l2', solver='lbfgs', C=1.0)
         self.is_trained = False
 
@@ -257,7 +233,6 @@ class MLPredictor:
 
 if __name__ == "__main__":
     print("CS2Demoo Analytics Engine V1.0 initialized.")
-    # Test Economy Engine
     print(f"AWP tier: {EconomyEngine.classify_weapon_tier('awp')}")
     print(f"AK-47 tier: {EconomyEngine.classify_weapon_tier('ak47')}")
     print(f"Glock tier: {EconomyEngine.classify_weapon_tier('glock')}")
@@ -266,7 +241,6 @@ if __name__ == "__main__":
     k_pts = EconomyEngine.get_duel_multiplier(attacker_tier=3, victim_tier=5, is_attacker_t_side=True)
     print(f"Test Kill (Tier 3 T vs Tier 5 CT): K_pts = {k_pts}")
 
-    # Test Round Swing
     rs = RoundSwingCalculator()
     dp = rs.calculate_delta_p(
         {'t_alive': 5, 'ct_alive': 5, 'bomb_planted': False},
@@ -274,6 +248,5 @@ if __name__ == "__main__":
     )
     print(f"Test Delta P (First Blood by T): {dp:+.3f}")
 
-    # Test RCS
     rcs = Sabermetrics.calculate_rcs([1, 2, 0, 3, 1, 0, 1, 2, 1, 0])
     print(f"Test RCS: {rcs}")

@@ -13,7 +13,6 @@ class ProjectileItem : public QGraphicsItem {
 public:
     explicit ProjectileItem(QGraphicsItem* parent = nullptr);
 
-    // The data pipeline replacing your React props
     void updateData(
         const QPointF& currentPos,
         double currentZ,
@@ -35,7 +34,6 @@ public:
     void paint(QPainter *painter, const QStyleOptionGraphicsItem *option, QWidget *widget) override;
 
 private:
-    // Core data
     QPointF m_actualPos;
     QPointF m_visualPos; // Position with fake depth offset
     QPointF m_shadowPos; 

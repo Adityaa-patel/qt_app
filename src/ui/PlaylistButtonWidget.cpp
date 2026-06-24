@@ -18,7 +18,6 @@ PlaylistButtonWidget::PlaylistButtonWidget(QWidget *parent)
     m_starButton->setPopupMode(QToolButton::InstantPopup);
     m_starButton->setToolTip("Add to playlist");
     
-    // Style the button to look like your outline-secondary React-Bootstrap button
     m_starButton->setStyleSheet(
         "QToolButton { border: 1px solid #6c757d; border-radius: 4px; background: transparent; padding: 4px; }"
         "QToolButton::menu-indicator { image: none; }" // Hides the little dropdown arrow
@@ -28,7 +27,6 @@ PlaylistButtonWidget::PlaylistButtonWidget(QWidget *parent)
     m_dropdownMenu->setStyleSheet("QMenu { background-color: #2b2b2b; color: white; border: 1px solid #444; }");
     m_starButton->setMenu(m_dropdownMenu);
 
-    // Rebuild the menu dynamically right before it opens
     connect(m_dropdownMenu, &QMenu::aboutToShow, this, &PlaylistButtonWidget::onMenuAboutToShow);
 
     mainLayout->addWidget(m_starButton);
@@ -69,12 +67,9 @@ bool PlaylistButtonWidget::isRoundInAnyPlaylist() const {
 
 void PlaylistButtonWidget::updateButtonVisuals() {
     if (m_isUpdating) {
-        // You would use a QMovie attached to a QLabel here if you wanted a true animated spinner,
-        // but swapping the icon to a "sync" or "loading" icon works as a simple fallback.
         m_starButton->setIcon(QIcon(":/icons/spinner.png")); 
     } else {
         bool inPlaylist = isRoundInAnyPlaylist();
-        // Emulating your bi-star-fill vs bi-star logic
         m_starButton->setIcon(QIcon(inPlaylist ? ":/icons/star_filled_yellow.png" : ":/icons/star_empty_gray.png"));
     }
 }
@@ -83,7 +78,6 @@ void PlaylistButtonWidget::onMenuAboutToShow() {
     m_dropdownMenu->clear();
 
     if (!m_hasPremium) {
-        // Close the menu immediately and show the upgrade modal
         m_dropdownMenu->hide();
         emit upgradeModalRequested();
         return;
@@ -99,7 +93,6 @@ void PlaylistButtonWidget::onMenuAboutToShow() {
     QString currentRoundId = getRoundId(m_selectedRound.value());
     int userPlaylistCount = 0;
 
-    // 1. Render User Playlists
     for (const auto& playlist : m_playlists) {
         if (!playlist.ownedByUser) continue;
         userPlaylistCount++;
@@ -115,11 +108,9 @@ void PlaylistButtonWidget::onMenuAboutToShow() {
 
     if (userPlaylistCount > 0) m_dropdownMenu->addSeparator();
 
-    // 2. Render "New Playlist" Option
     QAction *newPlayAct = m_dropdownMenu->addAction(QIcon(":/icons/plus_green.png"), "New Playlist");
     connect(newPlayAct, &QAction::triggered, this, &PlaylistButtonWidget::openNewPlaylistDialog);
 
-    // 3. Render "All Playlists" Option
     if (userPlaylistCount > 0) {
         m_dropdownMenu->addSeparator();
         QAction *allPlayAct = m_dropdownMenu->addAction(QIcon(":/icons/list.png"), "All Playlists");
@@ -129,9 +120,7 @@ void PlaylistButtonWidget::onMenuAboutToShow() {
     }
 }
 
-// --- The Modal Dialog Translation ---
 void PlaylistButtonWidget::openNewPlaylistDialog() {
-    // Replaces your <Modal> React-Bootstrap component
     QDialog dialog(this);
     dialog.setWindowTitle("Create Playlist");
     dialog.setStyleSheet("QDialog { background-color: #2b2b2b; color: white; }");
@@ -139,7 +128,6 @@ void PlaylistButtonWidget::openNewPlaylistDialog() {
 
     QVBoxLayout *layout = new QVBoxLayout(&dialog);
 
-    // Input Row
     QHBoxLayout *inputLayout = new QHBoxLayout();
     QLabel *nameLabel = new QLabel("Name", &dialog);
     nameLabel->setStyleSheet("font-weight: bold;");
@@ -152,7 +140,6 @@ void PlaylistButtonWidget::openNewPlaylistDialog() {
     inputLayout->addWidget(nameInput);
     layout->addLayout(inputLayout);
 
-    // Buttons Row
     QHBoxLayout *buttonLayout = new QHBoxLayout();
     buttonLayout->addStretch(); // Push buttons to the right
     
@@ -181,6 +168,5 @@ void PlaylistButtonWidget::openNewPlaylistDialog() {
     buttonLayout->addWidget(cancelBtn);
     layout->addLayout(buttonLayout);
 
-    // Show the modal blocking the main window
     dialog.exec(); 
 }

@@ -11,7 +11,6 @@
 #include "TeamInfoWidget.h"   // The header we built in the last step
 #include "PlayerInfoWidget.h" // The player row we built earlier (AnalysePlayer equivalent)
 
-// Assuming your types
 struct RoundMetadata;
 
 #endif // TEAMWIDGET_H

@@ -24,9 +24,7 @@ bool ReplayManager::loadDemo(const QString &demoPath) {
     }
     
     try {
-        // Determine file type by extension
         if (demoPath.endsWith(".json")) {
-            // Sniff the file content to check if it is a single round detailed json
             QFile file(demoPath);
             if (!file.open(QIODevice::ReadOnly)) {
                 emit demoLoadFailed("Failed to open JSON file: " + demoPath);
@@ -41,7 +39,6 @@ bool ReplayManager::loadDemo(const QString &demoPath) {
                 parseJsonRounds(demoPath);
             }
         } else if (demoPath.endsWith(".dem")) {
-            // TODO: Implement CS2 demo parser (requires protobuf library)
             emit demoLoadFailed("CS2 .dem parsing not yet implemented. Use JSON format.");
             return false;
         } else {
@@ -102,7 +99,6 @@ void ReplayManager::parseJsonSingleRound(const QString &filePath) {
         frame.tick = frameObj["tick"].toInt();
         frame.clockTime = frameObj["clockTime"].toString();
         
-        // T side
         QJsonObject tObj = frameObj["t"].toObject();
         frame.t.alivePlayers = tObj["alivePlayers"].toInt();
         QJsonArray tPlayers = tObj["players"].toArray();
@@ -126,7 +122,6 @@ void ReplayManager::parseJsonSingleRound(const QString &filePath) {
             frame.t.players.push_back(pData);
         }
         
-        // CT side
         QJsonObject ctObj = frameObj["ct"].toObject();
         frame.ct.alivePlayers = ctObj["alivePlayers"].toInt();
         QJsonArray ctPlayers = ctObj["players"].toArray();
@@ -177,13 +172,11 @@ void ReplayManager::parseJsonRounds(const QString &filePath) {
     
     QJsonObject rootObj = doc.object();
     
-    // Iterate through match entries
     for (const QString& matchKey : rootObj.keys()) {
         QJsonArray rounds = rootObj[matchKey].toArray();
         
         if (rounds.isEmpty()) continue;
         
-        // Parse first round to get match metadata
         QJsonObject firstRound = rounds[0].toObject();
         
         m_matchData.matchID = firstRound["match_id"].toString();
@@ -195,7 +188,6 @@ void ReplayManager::parseJsonRounds(const QString &filePath) {
         m_matchData.ctTeamName = firstRound["ct_team"].toString();
         m_matchData.totalRounds = rounds.size();
         
-        // Parse each round
         for (const QJsonValue& roundVal : rounds) {
             QJsonObject roundObj = roundVal.toObject();
             
@@ -209,7 +201,6 @@ void ReplayManager::parseJsonRounds(const QString &filePath) {
             m_matchData.rounds.push_back(round);
         }
         
-        // Estimate total ticks (assumes 64 tick rate, ~45 seconds per round)
         m_totalTicks = m_matchData.totalRounds * 2880; // 45 seconds * 64 ticks/sec
         m_currentTick = 0;
         
@@ -238,9 +229,6 @@ void ReplayManager::generateSimulatedDemo(const QString &matchId, const QString 
     m_frames.clear();
     int totalTicks = 1200; // ~20 seconds of playback
 
-    // Coordinate centers for de_ancient (World coords)
-    // Bombsite A is around x = 1200, y = -1200
-    // Bombsite B is around x = -1200, y = 1200
     double targetX = (roundNum % 2 == 0) ? 1200 : -1200;
     double targetY = (roundNum % 2 == 0) ? -1200 : 1200;
 
@@ -254,7 +242,6 @@ void ReplayManager::generateSimulatedDemo(const QString &matchId, const QString 
         frame.t.alivePlayers = 5;
         frame.ct.alivePlayers = 5;
 
-        // MongolZ T side players moving towards site
         QStringList tNames = {"bLitz", "910", "Techno4K", "Senzu", "mzinho"};
         for (int i = 0; i < 5; ++i) {
             PlayerFrameData p;
@@ -263,7 +250,6 @@ void ReplayManager::generateSimulatedDemo(const QString &matchId, const QString 
             p.side = "T";
             p.isAlive = (t < 1000 || i < 3); // some players die later
             
-            // Linear movement from T spawn towards the target bombsite
             double progress = (double)t / totalTicks;
             p.x = -2000 + progress * (targetX - (-2000)) + i * 80;
             p.y = -2000 + progress * (targetY - (-2000)) + i * 80;
@@ -272,7 +258,6 @@ void ReplayManager::generateSimulatedDemo(const QString &matchId, const QString 
             frame.t.players.push_back(p);
         }
 
-        // Lynn Vision CT side players defending
         QStringList ctNames = {"Westmelon", "Language", "Starry", "z4kr", "Jee"};
         for (int i = 0; i < 5; ++i) {
             PlayerFrameData p;
@@ -281,7 +266,6 @@ void ReplayManager::generateSimulatedDemo(const QString &matchId, const QString 
             p.side = "CT";
             p.isAlive = (t < 900 || i < 4);
             
-            // CTs starting at site defending
             p.x = targetX + std::sin((double)t / 50.0 + i) * 200;
             p.y = targetY + std::cos((double)t / 50.0 + i) * 200;
             p.z = 0;
@@ -304,8 +288,6 @@ void ReplayManager::generateSimulatedDemo(const QString &matchId, const QString 
 }
 
 void ReplayManager::parseDemo(const QString &demoPath) {
-    // TODO: Implement CS2 demo file parser
-    // This requires protobuf library to parse Source2 demo format
     
     m_currentTick = 0;
     m_totalTicks = 0;
@@ -360,10 +342,8 @@ void ReplayManager::scheduleNextFrame() {
     int nextFrameTick = m_frames[m_currentTick + 1].tick;
     int tickDelta = nextFrameTick - currentFrameTick;
     
-    // Fallback if ticks are missing or backwards (should not happen in valid demo)
     if (tickDelta <= 0) tickDelta = 8;
     
-    // 64 tick rate -> 15.625 ms per tick
     double realMs = tickDelta * (1000.0 / 64.0);
     
     m_currentDurationMs = static_cast<int>(realMs / m_playbackSpeed);
@@ -376,9 +356,7 @@ void ReplayManager::seekToTick(int tick) {
     if (tick >= 0 && tick < m_totalTicks) {
         m_currentTick = tick;
         
-        // Find which round this tick belongs to
         for (const auto &round : m_matchData.rounds) {
-            // TODO: Associate ticks with rounds properly
             m_currentRound = round.roundNum;
         }
         

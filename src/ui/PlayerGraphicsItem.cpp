@@ -10,7 +10,6 @@ PlayerGraphicsItem::PlayerGraphicsItem(qint64 steamID, const QString& name, int 
       m_isDimmed(false), m_isActive(false), m_isHovered(false), m_isAlive(true),
       m_hp(100), m_viewX(0), m_takingDamage(false)
 {
-    // Tell Qt this item cares about hover events (replaces React onMouseEnter)
     setAcceptHoverEvents(true);
     
     m_posAnimation = new QPropertyAnimation(this, "pos", this);
@@ -30,7 +29,6 @@ PlayerGraphicsItem::PlayerGraphicsItem(qint64 steamID, const QString& name, int 
 }
 
 PlayerGraphicsItem::~PlayerGraphicsItem() {
-    // Child items (QGraphicsLineItem, QTimer, QPropertyAnimation) are deleted by Qt's object tree
 }
 
 void PlayerGraphicsItem::hoverEnterEvent(QGraphicsSceneHoverEvent *event) {
@@ -67,10 +65,8 @@ void PlayerGraphicsItem::setAnimationDuration(int ms) {
 
 void PlayerGraphicsItem::updateState(const PlayerFrameData& pData, const QPointF& radarPos, double aimLineLength, bool isDimmed, bool isActive, bool isHovered) {
     if (pos() == QPointF(0, 0)) {
-        // First time, just snap to position
         setPos(radarPos.x(), radarPos.y());
     } else if (pos() != radarPos) {
-        // Animate to new position
         m_posAnimation->stop();
         m_posAnimation->setStartValue(pos());
         m_posAnimation->setEndValue(radarPos);
@@ -89,7 +85,6 @@ void PlayerGraphicsItem::updateState(const PlayerFrameData& pData, const QPointF
     m_hp = pData.hp;
     m_viewX = pData.viewX;
     
-    // Cache gizmo data
     m_activeWeapon = pData.activeWeapon;
     if (m_activeWeapon.startsWith("weapon_")) {
         m_activeWeapon = m_activeWeapon.mid(7);
@@ -115,8 +110,6 @@ void PlayerGraphicsItem::updateState(const PlayerFrameData& pData, const QPointF
 
 
 QRectF PlayerGraphicsItem::boundingRect() const {
-    // Return a moderately large rect so the aiming lines don't leave artifacts, but doesn't break hover
-    // Needs to encompass nameplate above, hp bar below, weapon label right.
     return QRectF(-40, -40, 80, 80);
 }
 
@@ -138,7 +131,6 @@ void PlayerGraphicsItem::paint(QPainter *painter, const QStyleOptionGraphicsItem
         textColor = QColor(88, 88, 88);
     }
     
-    // Dim if needed
     if (m_isDimmed) {
         drawColor.setAlpha(100);
         textColor.setAlpha(100);
@@ -146,13 +138,11 @@ void PlayerGraphicsItem::paint(QPainter *painter, const QStyleOptionGraphicsItem
         drawColor.setAlpha(255);
     }
     
-    // Dead players dimming
     if (!m_isAlive) {
         drawColor.setAlpha(60);
         textColor.setAlpha(60);
     }
     
-    // Main circle stroke (Bomb Carrier = White, else Dark)
     QPen strokePen(QColor(0, 0, 0, 200), 1);
     if (m_isAlive && m_hasBomb) {
         strokePen = QPen(Qt::white, 1.5);
@@ -171,7 +161,6 @@ void PlayerGraphicsItem::paint(QPainter *painter, const QStyleOptionGraphicsItem
         painter->drawEllipse(QRectF(-6, -6, 12, 12));
     }
     
-    // X for dead players
     if (!m_isAlive) {
         painter->setPen(QPen(QColor(255, 255, 255, 100), 2));
         painter->drawLine(-5, -5, 5, 5);
@@ -179,16 +168,13 @@ void PlayerGraphicsItem::paint(QPainter *painter, const QStyleOptionGraphicsItem
         return; // Don't draw gizmos for dead players
     }
     
-    // Dimmed players don't need full gizmos
     if (m_isDimmed) return;
 
-    // --- Draw Gizmos ---
     QFont f = painter->font();
     f.setPixelSize(7);
     f.setBold(true);
     painter->setFont(f);
 
-    // 1. Blinded Duration (Inside Dot)
     if (m_isBlinded && m_blindedForTicks > 0) {
         painter->setPen(textColor);
         QString blindSecs = QString::number(ceil(m_blindedForTicks / 128.0));
@@ -202,12 +188,10 @@ void PlayerGraphicsItem::paint(QPainter *painter, const QStyleOptionGraphicsItem
     f.setBold(true);
     painter->setFont(f);
 
-    // 2. Nameplate (Above)
     painter->setPen(textColor);
     QString initials = m_name.length() > 2 ? m_name.left(2).toUpper() : m_name.toUpper();
     painter->drawText(QRectF(-20, -18, 40, 10), Qt::AlignCenter, initials);
     
-    // 3. HP Bar (Below)
     double hpRatio = qMax(0, qMin(100, m_hp)) / 100.0;
     QRectF hpBgRect(-8, 8, 16, 2.5);
     QRectF hpFgRect(-8, 8, 16 * hpRatio, 2.5);
@@ -223,7 +207,6 @@ void PlayerGraphicsItem::paint(QPainter *painter, const QStyleOptionGraphicsItem
     painter->setBrush(hpColor);
     painter->drawRoundedRect(hpFgRect, 1, 1);
 
-    // 4. Weapon (Right side)
     if (!m_activeWeapon.isEmpty()) {
         f.setPixelSize(6);
         f.setBold(false);
@@ -233,7 +216,6 @@ void PlayerGraphicsItem::paint(QPainter *painter, const QStyleOptionGraphicsItem
         painter->drawText(QRectF(8, -4, 30, 8), Qt::AlignLeft | Qt::AlignVCenter, m_activeWeapon);
     }
     
-    // 5. Defusing Label
     if (m_isDefusing) {
         f.setPixelSize(7);
         f.setBold(true);

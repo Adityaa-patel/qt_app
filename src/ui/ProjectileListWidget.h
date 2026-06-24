@@ -10,7 +10,6 @@
 #include <QSet>
 #include <QString>
 
-// Assuming these structs are defined in your types header
 struct ThrowerInfo {
     int steamID;
     QString name;
@@ -36,11 +35,9 @@ public:
     explicit ProjectileListWidget(QWidget *parent = nullptr);
     ~ProjectileListWidget() = default;
 
-    // Equivalent to your React props
     void updateData(const QMap<int, ProjectileInfo>& selectedProjectiles, int totalRoundCount, const QString& csVersion);
 
 signals:
-    // Replacing the React callback props
     void projectileRemoved(int key);
     void projectileHovered(int key);
     void projectileHoverCleared();
@@ -52,7 +49,6 @@ private slots:
     void onCellEntered(int row, int column);
 
 protected:
-    // To handle clearing the hover state when the mouse leaves the table entirely
     void leaveEvent(QEvent *event) override;
 
 private:

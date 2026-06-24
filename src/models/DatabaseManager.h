@@ -18,7 +18,6 @@ public:
     bool isInitialized() const { return m_initialized; }
     QSqlDatabase database() const { return m_db; }
 
-    // Insertion helpers
     bool addMatch(const QString &matchId, const QString &mapName, 
                   const QString &teamA, const QString &teamB, 
                   int scoreA, int scoreB, const QString &winner,

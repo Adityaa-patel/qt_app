@@ -22,7 +22,6 @@ void AnalyticsWorker::run() {
     QVector<PlayerFrameData> points;
     bool hasFile = !m_jsonFilePaths.isEmpty();
 
-    // Simulate database query/processing delay to show progress bar in UI
     QThread::msleep(400);
 
     if (hasFile) {
@@ -60,7 +59,6 @@ void AnalyticsWorker::processRealJson(QVector<PlayerFrameData> &points) {
         int totalFrames = frames.size();
         if (totalFrames == 0) continue;
 
-        // Sample frames to keep it responsive and light
         int step = 8; 
 
         QString filterSide = m_side.toUpper();
@@ -97,12 +95,10 @@ void AnalyticsWorker::processRealJson(QVector<PlayerFrameData> &points) {
 }
 
 void AnalyticsWorker::generateMockClusters(QVector<PlayerFrameData> &points) {
-    // We generate clusters depending on map name and side
     QRandomGenerator *rand = QRandomGenerator::global();
 
     int pointCount = 600;
     
-    // Base centers for different CS2 maps (approx coordinate spaces)
     double aX = 1500, aY = -500;
     double bX = -500, bY = 1500;
 
@@ -126,17 +122,14 @@ void AnalyticsWorker::generateMockClusters(QVector<PlayerFrameData> &points) {
             continue; // Skip if side doesn't match filter
         }
 
-        // 70% cluster around bombsites, 30% scattered (spawns/mid)
         if (rand->bounded(100) < 70) {
             bool isA = (rand->bounded(2) == 0);
             double centerX = isA ? aX : bX;
             double centerY = isA ? aY : bY;
 
-            // Gaussian-like distribution around center
             pData.x = centerX + rand->bounded(-150, 150);
             pData.y = centerY + rand->bounded(-150, 150);
         } else {
-            // Scattered mid/spawn points
             pData.x = rand->bounded(-2500, 2500);
             pData.y = rand->bounded(-2500, 2500);
         }

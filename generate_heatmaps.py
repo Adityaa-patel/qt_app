@@ -23,7 +23,6 @@ def generate_heatmap(map_name):
     w, h = base_img.size
     
     heatmap = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    # We will accumulate intensity
     pixels = [[ [0,0] for _ in range(h)] for _ in range(w)] # [t_count, ct_count]
     
     json_files = glob.glob(f"extracted_match_data/{data['folder']}/round_*.json")
@@ -44,14 +43,12 @@ def generate_heatmap(map_name):
                         else:
                             pixels[u][v][1] += 1
                             
-    # Render
     draw = ImageDraw.Draw(heatmap)
     for i in range(w):
         for j in range(h):
             tc = pixels[i][j][0]
             cc = pixels[i][j][1]
             if tc > 0 or cc > 0:
-                # normalize roughly
                 ta = min(255, tc * 5)
                 ca = min(255, cc * 5)
                 if ta > ca:

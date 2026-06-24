@@ -18,9 +18,7 @@ QPointF mapToRadar(double worldX, double worldY) {
 int main(int argc, char *argv[]) {
     QCoreApplication app(argc, argv);
     
-    // T spawn point
     PlayerFrameData t_spawn{-154.0, -1503.1};
-    // CT spawn point
     PlayerFrameData ct_spawn{-560.0, 2192.0};
     
     std::vector<PlayerFrameData> points = {t_spawn, ct_spawn};
@@ -45,7 +43,6 @@ int main(int argc, char *argv[]) {
         }
     }
     
-    // Apply 1 blur pass
     const double kernel[3][3] = {
         {1.0/16, 2.0/16, 1.0/16},
         {2.0/16, 4.0/16, 2.0/16},

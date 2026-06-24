@@ -12,7 +12,6 @@
 #include <QMap>
 #include <QStringList>
 
-// Assuming Player structure from previous steps
 struct Player {
     QString name;
     QString teamKey;
@@ -26,13 +25,11 @@ public:
     explicit AnalyseInspectorWidget(QWidget *parent = nullptr);
     ~AnalyseInspectorWidget() = default;
 
-    // Methods to update the UI from the Manager
     void setProgress(double progress, int currentRounds, int totalRounds);
     void setAvailablePlayers(const QMap<int, Player>& players, const QMap<int, QColor>& playerColors);
     void setFilteredRoundCount(int count);
 
 signals:
-    // Emitted when the user changes filters. The Manager connects to these.
     void analysisTypeChanged(const QString& type);
     void targetTeamChanged(bool isOpponent);
     void sideChanged(const QStringList& sides);
@@ -53,16 +50,13 @@ private:
     QLabel *m_roundCountLabel;
     QPushButton *m_matchesButton;
 
-    // Helper to create the equivalent of React's "MultiSelectButtonGroup"
     QWidget* createSegmentedControl(const QMap<QString, QString>& options, QButtonGroup* outGroup, bool multiSelect = false);
     
-    // UI Groups
     QButtonGroup *m_analysisTypeGroup;
     QButtonGroup *m_targetTeamGroup;
     QButtonGroup *m_sideGroup;
     QButtonGroup *m_economyGroup;
     
-    // Heatmap specific
     QWidget *m_heatmapControlsWidget;
     QSlider *m_heatmapSlider;
 

@@ -10,12 +10,10 @@ public:
     explicit RecordingButtonWidget(QWidget *parent = nullptr);
     ~RecordingButtonWidget() = default;
 
-    // Equivalent to your React props
     void setActive(bool isActive);
     void setPremiumStatus(bool isPremium);
 
 signals:
-    // Replaces the onToggle prop and Modal visibility state
     void toggledState(bool isActive);
     void upgradeModalRequested();
 
