@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 """
 Diagnostic tool: Generates per-map images showing ALL player positions
 as raw dots overlaid on the radar image.
@@ -16,6 +17,7 @@ import os
 import sys
 from PIL import Image, ImageDraw
 
+# ── Map constants (current values from MapGraphicsView.cpp) ──────────────────
 MAP_CONSTANTS = {
     "de_mirage":   {"pos_x": -3230, "pos_y": 1713,  "scale": 5.0},
     "de_inferno":  {"pos_x": -2087, "pos_y": 3870,  "scale": 4.9},
@@ -69,6 +71,7 @@ def check_alpha(radar_img, px, py):
     Returns True if the pixel is on the visible (non-transparent) map area."""
     if px < 0 or py < 0 or px >= radar_img.width or py >= radar_img.height:
         return False
+    # RGBA mode: check alpha channel
     pixel = radar_img.getpixel((px, py))
     if len(pixel) == 4:
         return pixel[3] > 10  # alpha > 10 means visible (not transparent)
@@ -94,12 +97,14 @@ def generate_diagnostic(match_name, map_name, positions):
     pos_y = consts["pos_y"]
     scale = consts["scale"]
 
+    # Convert all positions to radar space
     radar_positions = []
     for wx, wy, side in positions:
         u, v = world_to_radar(wx, wy, pos_x, pos_y, scale)
         px, py = int(u), int(v)
         radar_positions.append((px, py, side))
 
+    # Count statistics
     in_bounds = 0
     out_of_image = 0
     on_transparent = 0
@@ -122,9 +127,12 @@ def generate_diagnostic(match_name, map_name, positions):
     print(f"     On transparent:     {on_transparent:,} ({100*on_transparent/total:.1f}%)")
     print(f"     Out of image:       {out_of_image:,} ({100*out_of_image/total:.1f}%)")
 
+    # ── Image 1: Dots overlaid on radar ──────────────────────────────────────
     overlay = radar_img.copy()
     draw = ImageDraw.Draw(overlay)
 
+    # Draw T positions (orange) and CT positions (blue)
+    # Use small dots (2px radius) to avoid overwhelming the image
     for px, py, side in radar_positions:
         if 0 <= px < W and 0 <= py < H:
             if side == "T":
@@ -137,6 +145,7 @@ def generate_diagnostic(match_name, map_name, positions):
     overlay.save(overlay_path)
     print(f"     → Saved: {overlay_path}")
 
+    # ── Image 2: Dots on transparent background (shows pure positions) ───────
     transparent = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     draw2 = ImageDraw.Draw(transparent)
 
@@ -152,12 +161,14 @@ def generate_diagnostic(match_name, map_name, positions):
     transparent.save(trans_path)
     print(f"     → Saved: {trans_path}")
 
+    # ── Image 3: Only positions that landed on TRANSPARENT (problem dots) ────
     if on_transparent > 0 or out_of_image > 0:
         problem = radar_img.copy()
         draw3 = ImageDraw.Draw(problem)
 
         for px, py, side in radar_positions:
             if px < 0 or py < 0 or px >= W or py >= H:
+                # Clamp to edge for visualization
                 cx = max(0, min(W-1, px))
                 cy = max(0, min(H-1, py))
                 draw3.ellipse([cx-3, cy-3, cx+3, cy+3], fill=(255, 0, 0, 255))
@@ -181,12 +192,15 @@ def auto_calibrate(map_name, positions, radar_img):
     Maximizes the percentage of positions landing on non-transparent pixels."""
     W, H = radar_img.size
 
+    # Get current constants as starting point
     consts = MAP_CONSTANTS.get(map_name, {"pos_x": -3000, "pos_y": 3000, "scale": 5.0})
     best_px, best_py, best_sc = consts["pos_x"], consts["pos_y"], consts["scale"]
 
+    # Subsample positions for speed (use every 50th position)
     step = max(1, len(positions) // 2000)
     sampled = positions[::step]
 
+    # Pre-build alpha mask for fast lookup
     alpha_mask = []
     for y in range(H):
         row = []
@@ -207,6 +221,7 @@ def auto_calibrate(map_name, positions, radar_img):
     best_score = score(best_px, best_py, best_sc)
     print(f"     Current score: {best_score}/{len(sampled)} ({100*best_score/len(sampled):.1f}%)")
 
+    # Coarse search around current values
     improved = False
     for dpx in range(-200, 201, 25):
         for dpy in range(-200, 201, 25):
@@ -224,6 +239,7 @@ def auto_calibrate(map_name, positions, radar_img):
                     improved = True
 
     if improved:
+        # Fine-tune
         for dpx in range(-30, 31, 5):
             for dpy in range(-30, 31, 5):
                 for dsc_i in range(-5, 6, 1):
@@ -273,6 +289,7 @@ def main():
         if stats:
             results[match_dir_name] = stats
 
+        # Optional auto-calibration
         if do_calibrate and map_name in MAP_CONSTANTS:
             radar_path = os.path.join(RADAR_DIR, f"{map_name}_radar_psd.png")
             if os.path.exists(radar_path):
@@ -280,11 +297,13 @@ def main():
                 print(f"\n  🔧 Auto-calibrating {map_name}...")
                 new_px, new_py, new_sc = auto_calibrate(map_name, positions, radar_img)
 
+                # Re-generate with calibrated values
                 MAP_CONSTANTS[map_name] = {"pos_x": new_px, "pos_y": new_py, "scale": new_sc}
                 stats2 = generate_diagnostic(f"{match_dir_name}_calibrated", map_name, positions)
                 if stats2:
                     results[f"{match_dir_name}_calibrated"] = stats2
 
+    # Summary
     print("\n" + "=" * 60)
     print("SUMMARY")
     print("=" * 60)
