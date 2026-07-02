@@ -12,13 +12,10 @@
 #error "PROJECT_ROOT_DIR is not defined. Ensure CMakeLists.txt has: target_compile_definitions(... PRIVATE PROJECT_ROOT_DIR=\"${CMAKE_SOURCE_DIR}\")"
 #endif
 
-#define STRINGIFY_HELPER(x) #x
-#define STRINGIFY(x) STRINGIFY_HELPER(x)
-
 namespace AppPaths {
 
 inline QString projectRoot() {
-    return QStringLiteral(STRINGIFY(PROJECT_ROOT_DIR));
+    return QStringLiteral(PROJECT_ROOT_DIR);
 }
 
 inline QString demosDir() {

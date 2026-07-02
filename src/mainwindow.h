@@ -5,12 +5,12 @@
 #include <QLabel>
 #include <QSplitter>
 #include <QProcess>
+#include <QTimer>
 #include <memory>
 #include "models/replaymanager.h"
 #include "ui/MapGraphicsView.h"
 #include "ui/PlaybackTimelineWidget.h"
 #include "ui/PlayerInfoWidget.h"
-#include "ui/TimelineWidget.h"
 #include "ui/MatchesFilterWidget.h"
 #include "ui/MatchStatsWidget.h"
 
@@ -43,7 +43,6 @@ private:
     MatchesFilterWidget *m_filterWidget;
     MapGraphicsView *m_mapView;
     PlaybackTimelineWidget *m_playbackTimeline;
-    TimelineWidget *m_timelineWidget;
     QTabWidget *m_infoTabWidget;
     PlayerInfoWidget *m_playerInfoWidget;
     MatchStatsWidget *m_matchStatsWidget;
@@ -57,6 +56,9 @@ private:
     
     qint64 m_selectedPlayerSteamID = 0;
     QProcess *m_extractionProcess = nullptr;
+    QTimer *m_extractionAnimTimer = nullptr;
+    int m_extractionDotCount = 0;
+    QString m_extractionLastLine;
 };
 
 #endif // MAINWINDOW_H

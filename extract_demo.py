@@ -20,7 +20,7 @@ def extract_demo(dem_path, output_dir):
     parser = DemoParser(dem_path)
     
     header = parser.parse_header()
-    map_name = header.get("map_name", "de_ancient")
+    map_name = header.get("map_name", "de_airport")
     print(f"[*] Map: {map_name}")
     
     df_freeze = parser.parse_event("round_freeze_end")
@@ -28,7 +28,9 @@ def extract_demo(dem_path, output_dir):
     
     freeze_ticks = df_freeze["tick"].tolist()
     
-    num_rounds = min(len(freeze_ticks), len(df_end))
+    if(len(freeze_ticks) != len(df_end)):
+        print("start or endd round missed")
+    num_rounds = len(freeze_ticks)
     print(f"[*] Found {num_rounds} rounds")
     
     player_info = parser.parse_player_info()
@@ -42,50 +44,184 @@ def extract_demo(dem_path, output_dir):
     t_players = [v["name"] for v in team_map.values() if v["team_number"] == 2]
     ct_players = [v["name"] for v in team_map.values() if v["team_number"] == 3]
     
-    filename = os.path.basename(dem_path)
-    t_team_name = None
-    ct_team_name = None
+    t_players = [v["name"] for v in team_map.values() if v["team_number"] == 2]
+    ct_players = [v["name"] for v in team_map.values() if v["team_number"] == 3]
     
-    if "-vs-" in filename:
-        parts = filename.split("-vs-")
-        team1 = parts[0].replace("-", " ").title()
-        team2_str = parts[1].split("-m")[0] if "-m" in parts[1] else parts[1].split("-")[0]
-        team2 = team2_str.replace("-", " ").title()
-        
-        t_team_name = team1
-        ct_team_name = team2
-    else:
-        import re
-        from collections import Counter
-        
-        def extract_common_tag(players):
-            tags = []
-            for p in players:
-                m = re.match(r'^\[?(.*?)\]?\s+[|\-]?\s*', p)
-                if m and len(m.group(1)) >= 2:
-                    tags.append(m.group(1).strip())
-            if tags:
-                most_common = Counter(tags).most_common(1)
-                if most_common[0][1] >= 2: # At least 2 players share the tag
-                    return most_common[0][0]
-            return None
-            
-        t_tag = extract_common_tag(t_players)
-        ct_tag = extract_common_tag(ct_players)
-        
-        t_team_name = t_tag if t_tag else "Terrorists"
-        ct_team_name = ct_tag if ct_tag else "Counter-Terrorists"
+    # We will dynamically determine the team names per round using CCSTeam.m_szClanTeamname
+    t_team_name = "Terrorists"
+    ct_team_name = "Counter-Terrorists"
+
     
-    print(f"[*] T side: {t_team_name} ({', '.join(t_players)})")
-    print(f"[*] CT side: {ct_team_name} ({', '.join(ct_players)})")
+    import pandas as pd
+    def _parse(evt, **kwargs):
+        res = parser.parse_event(evt, **kwargs)
+        return pd.DataFrame() if isinstance(res, list) else res
+
+    df_kills = _parse("player_death", player=["X", "Y", "Z"], other=["attacker_name", "weapon"])
     
-    df_kills = parser.parse_event("player_death", player=["X", "Y", "Z"], other=["attacker_name", "weapon"])
+    # ── Parse grenade events for smoke clouds, molotov fires, and trajectories ──
+    print("[*] Parsing grenade events...")
+    df_grenades = parser.parse_grenades().dropna(subset=["x", "y"])
+    df_smoke_det = _parse("smokegrenade_detonate")
+    df_smoke_exp = _parse("smokegrenade_expired")
+    df_inferno_start = _parse("inferno_startburn")
+    df_inferno_exp = _parse("inferno_expire")
+    df_he_det = _parse("hegrenade_detonate")
+    df_flash_det = _parse("flashbang_detonate")
+    df_hurt = _parse("player_hurt")
+    df_grenade_thrown = _parse("grenade_thrown", player=["X", "Y", "Z"])
+    
+    # Build lookup tables: entityid -> (start_tick, end_tick, x, y, z, thrower)
+    smoke_events = []  # list of {entityid, start_tick, end_tick, x, y, z, thrower, throw_x, throw_y, throw_z}
+    for _, row in df_smoke_det.iterrows():
+        eid = int(row["entityid"])
+        det_tick = int(row["tick"])
+        sx, sy, sz = float(row["x"]), float(row["y"]), float(row["z"])
+        thrower = str(row.get("user_name", ""))
+        # Find matching expiry
+        exp_rows = df_smoke_exp[df_smoke_exp["entityid"] == eid]
+        exp_rows = exp_rows[exp_rows["tick"] >= det_tick]
+        if not exp_rows.empty and (int(exp_rows.iloc[0]["tick"]) - det_tick) <= 1500:
+            exp_tick = int(exp_rows.iloc[0]["tick"])
+        else:
+            exp_tick = det_tick + 1412
+        # Find throw position from grenade_thrown (closest smoke throw before detonate by same thrower)
+        throw_x, throw_y, throw_z = sx, sy, sz  # fallback to detonate pos
+        thrown_smokes = df_grenade_thrown[
+            (df_grenade_thrown["weapon"] == "smokegrenade") &
+            (df_grenade_thrown["user_name"] == thrower) &
+            (df_grenade_thrown["tick"] <= det_tick)
+        ] if not df_grenade_thrown.empty else pd.DataFrame()
+        if not thrown_smokes.empty:
+            best = thrown_smokes.iloc[-1]  # most recent throw before detonate
+            throw_x = float(best["user_X"])
+            throw_y = float(best["user_Y"])
+            throw_z = float(best["user_Z"])
+        
+        traj_df = df_grenades[(df_grenades["grenade_entity_id"] == eid) & (df_grenades["tick"] <= det_tick) & (df_grenades["tick"] >= det_tick - 1500)]
+        trajectory = traj_df[["x", "y"]].values.tolist() if not traj_df.empty else []
+
+        smoke_events.append({
+            "entityid": eid, "start_tick": det_tick, "end_tick": exp_tick,
+            "x": sx, "y": sy, "z": sz,
+            "thrower": thrower,
+            "throw_x": throw_x, "throw_y": throw_y, "throw_z": throw_z,
+            "trajectory": trajectory
+        })
+    
+    fire_events = []  # molotov / incendiary infernos
+    for _, row in df_inferno_start.iterrows():
+        eid = int(row["entityid"])
+        start_tick = int(row["tick"])
+        fx, fy, fz = float(row["x"]), float(row["y"]), float(row["z"])
+        thrower = str(row.get("user_name", ""))
+        exp_rows = df_inferno_exp[df_inferno_exp["entityid"] == eid]
+        exp_rows = exp_rows[exp_rows["tick"] >= start_tick]
+        if not exp_rows.empty and (int(exp_rows.iloc[0]["tick"]) - start_tick) <= 600:
+            exp_tick = int(exp_rows.iloc[0]["tick"])
+        else:
+            exp_tick = start_tick + 448
+        # Find throw position
+        throw_x, throw_y, throw_z = fx, fy, fz
+        thrown_mollies = df_grenade_thrown[
+            (df_grenade_thrown["weapon"].isin(["molotov", "incgrenade"])) &
+            (df_grenade_thrown["user_name"] == thrower) &
+            (df_grenade_thrown["tick"] <= start_tick)
+        ] if not df_grenade_thrown.empty else pd.DataFrame()
+        if not thrown_mollies.empty:
+            best = thrown_mollies.iloc[-1]
+            throw_x = float(best["user_X"])
+            throw_y = float(best["user_Y"])
+            throw_z = float(best["user_Z"])
+        
+        traj_df = df_grenades[(df_grenades["grenade_entity_id"] == eid) & (df_grenades["tick"] <= start_tick) & (df_grenades["tick"] >= start_tick - 1500)]
+        trajectory = traj_df[["x", "y"]].values.tolist() if not traj_df.empty else []
+
+        fire_events.append({
+            "entityid": eid, "start_tick": start_tick, "end_tick": exp_tick,
+            "x": fx, "y": fy, "z": fz,
+            "thrower": thrower,
+            "throw_x": throw_x, "throw_y": throw_y, "throw_z": throw_z,
+            "trajectory": trajectory
+        })
+        
+    nade_events = []
+    for _, row in df_he_det.iterrows():
+        eid = int(row["entityid"])
+        det_tick = int(row["tick"])
+        hx, hy, hz = float(row["x"]), float(row["y"]), float(row["z"])
+        thrower = str(row.get("user_name", ""))
+        throw_x, throw_y, throw_z = hx, hy, hz
+        thrown = df_grenade_thrown[
+            (df_grenade_thrown["weapon"] == "hegrenade") &
+            (df_grenade_thrown["user_name"] == thrower) &
+            (df_grenade_thrown["tick"] <= det_tick)
+        ] if not df_grenade_thrown.empty else pd.DataFrame()
+        if not thrown.empty:
+            best = thrown.iloc[-1]
+            throw_x = float(best["user_X"])
+            throw_y = float(best["user_Y"])
+            throw_z = float(best["user_Z"])
+        
+        traj_df = df_grenades[(df_grenades["grenade_entity_id"] == eid) & (df_grenades["tick"] <= det_tick) & (df_grenades["tick"] >= det_tick - 1500)]
+        trajectory = traj_df[["x", "y"]].values.tolist() if not traj_df.empty else []
+
+        nade_events.append({
+            "entityid": eid, "start_tick": det_tick, "end_tick": det_tick + 128,
+            "x": hx, "y": hy, "z": hz,
+            "thrower": thrower,
+            "throw_x": throw_x, "throw_y": throw_y, "throw_z": throw_z,
+            "trajectory": trajectory
+        })
+
+    flash_events = []
+    for _, row in df_flash_det.iterrows():
+        eid = int(row["entityid"])
+        det_tick = int(row["tick"])
+        fx, fy, fz = float(row["x"]), float(row["y"]), float(row["z"])
+        thrower = str(row.get("user_name", ""))
+        throw_x, throw_y, throw_z = fx, fy, fz
+        thrown = df_grenade_thrown[
+            (df_grenade_thrown["weapon"] == "flashbang") &
+            (df_grenade_thrown["user_name"] == thrower) &
+            (df_grenade_thrown["tick"] <= det_tick)
+        ] if not df_grenade_thrown.empty else pd.DataFrame()
+        if not thrown.empty:
+            best = thrown.iloc[-1]
+            throw_x = float(best["user_X"])
+            throw_y = float(best["user_Y"])
+            throw_z = float(best["user_Z"])
+        
+        traj_df = df_grenades[(df_grenades["grenade_entity_id"] == eid) & (df_grenades["tick"] <= det_tick) & (df_grenades["tick"] >= det_tick - 1500)]
+        trajectory = traj_df[["x", "y"]].values.tolist() if not traj_df.empty else []
+
+        flash_events.append({
+            "entityid": eid, "start_tick": det_tick, "end_tick": det_tick + 128,
+            "x": fx, "y": fy, "z": fz,
+            "thrower": thrower,
+            "throw_x": throw_x, "throw_y": throw_y, "throw_z": throw_z,
+            "trajectory": trajectory
+        })
+    
+    print(f"[*] Found {len(smoke_events)} smokes, {len(fire_events)} fires, {len(nade_events)} nades, {len(flash_events)} flashes")
+    
+    molly_damage_ticks = {}
+    he_damage_ticks = {}
+    for _, row in df_hurt.iterrows():
+        tick = int(row["tick"])
+        victim = str(row.get("user_name", ""))
+        weapon = str(row.get("weapon", ""))
+        if weapon == "inferno":
+            molly_damage_ticks.setdefault(victim, []).append(tick)
+        elif weapon == "hegrenade":
+            he_damage_ticks.setdefault(victim, []).append(tick)
     
     os.makedirs(output_dir, exist_ok=True)
     
     props = ["X", "Y", "Z", "health", "armor_value", "team_num",
              "is_alive", "active_weapon_name", "pitch", "yaw",
-             "is_defusing", "is_blinded"]
+             "is_defusing", "flash_duration", "CCSPlayerController.CCSPlayerController_InGameMoneyServices.m_iAccount",
+             "CCSTeam.m_szClanTeamname"]
     
     running_t_score = 0
     running_ct_score = 0
@@ -99,6 +235,10 @@ def extract_demo(dem_path, output_dir):
     num_rounds = len(valid_rounds)
     print(f"[*] Found {num_rounds} valid rounds")
     
+    # Global maps for accurate stats tracking without halftime math
+    player_to_team_name = {}
+    player_to_side_per_round = {}
+
     for round_idx in range(num_rounds):
         round_num = round_idx + 1
         start_tick = valid_rounds[round_idx][0]
@@ -109,7 +249,7 @@ def extract_demo(dem_path, output_dir):
         reason = end_row["reason"]
         
         reason_map = {
-            "t_killed": "TerroristsWin" if winner == "CT" else "CTWin",
+            "t_killed": "CTWin" if winner == "CT" else "TerroristsWin",
             "ct_killed": "TerroristsWin" if winner == "T" else "CTWin",
             "bomb_defused": "BombDefused",
             "target_bombed": "TargetBombed",
@@ -119,29 +259,78 @@ def extract_demo(dem_path, output_dir):
         
         winning_side = winner  # "CT" or "T"
         
-        if round_num < 13:
-            winning_team = t_team_name if winning_side == "T" else ct_team_name
-            losing_team = ct_team_name if winning_side == "T" else t_team_name
-        else:
-            winning_team = ct_team_name if winning_side == "T" else t_team_name
-            losing_team = t_team_name if winning_side == "T" else ct_team_name
-        
         sample_ticks = list(range(start_tick, end_tick + 1, TICK_SAMPLE_RATE))
         if not sample_ticks:
             continue
         
-        print(f"  [Round {round_num}] ticks {start_tick}-{end_tick} ({len(sample_ticks)} frames) -> {winning_team} won ({end_reason})")
-        
         try:
             df_ticks = parser.parse_ticks(props, ticks=sample_ticks)
+            
+            # Determine team names dynamically for this round from the first tick
+            this_round_t_team = "Terrorists"
+            this_round_ct_team = "Counter-Terrorists"
+            
+            first_tick_df = df_ticks[df_ticks["tick"] == sample_ticks[0]]
+            t_players_df = first_tick_df[first_tick_df["team_num"] == 2]
+            if not t_players_df.empty:
+                val = t_players_df.iloc[0].get("CCSTeam.m_szClanTeamname")
+                if isinstance(val, str) and val.strip():
+                    this_round_t_team = val.strip()
+                    
+            ct_players_df = first_tick_df[first_tick_df["team_num"] == 3]
+            if not ct_players_df.empty:
+                val = ct_players_df.iloc[0].get("CCSTeam.m_szClanTeamname")
+                if isinstance(val, str) and val.strip():
+                    this_round_ct_team = val.strip()
+
+            t_team_name = this_round_t_team
+            ct_team_name = this_round_ct_team
+            winning_team = this_round_t_team if winning_side == "T" else this_round_ct_team
+            losing_team = this_round_ct_team if winning_side == "T" else this_round_t_team
+            
+            # Map players to their side and clan name
+            for _, r in first_tick_df.iterrows():
+                pname = r.get("name")
+                if not isinstance(pname, str) or not pname.strip():
+                    continue
+                pname = pname.strip()
+                tid = r.get("team_num")
+                clan = r.get("CCSTeam.m_szClanTeamname")
+                
+                if tid in (2, 3):
+                    if pname not in player_to_side_per_round:
+                        player_to_side_per_round[pname] = {}
+                    player_to_side_per_round[pname][round_num] = "T" if tid == 2 else "CT"
+                    
+                    if pname not in player_to_team_name:
+                        team_n = this_round_t_team if tid == 2 else this_round_ct_team
+                        if isinstance(clan, str) and clan.strip():
+                            team_n = clan.strip()
+                        player_to_team_name[pname] = team_n
+
+            print(f"  [Round {round_num}] ticks {start_tick}-{end_tick} ({len(sample_ticks)} frames) -> {winning_team} won ({end_reason})")
+
         except Exception as e:
             print(f"  [!] Error parsing ticks for round {round_num}: {e}")
             continue
         
+        try:
+            records = df_ticks.to_dict("records")
+            from collections import defaultdict
+            grouped_ticks = defaultdict(list)
+            for r in records:
+                grouped_ticks[r["tick"]].append(r)
+        except Exception:
+            grouped_ticks = {}
+            
         frames = []
+        round_smokes = [s for s in smoke_events if s["start_tick"] <= end_tick and s["end_tick"] >= start_tick]
+        round_fires = [f for f in fire_events if f["start_tick"] <= end_tick and f["end_tick"] >= start_tick]
+        round_nades = [n for n in nade_events if n["start_tick"] <= end_tick and n["end_tick"] >= start_tick]
+        round_flashes = [f for f in flash_events if f["start_tick"] <= end_tick and f["end_tick"] >= start_tick]
+        
         for tick_val in sample_ticks:
-            tick_data = df_ticks[df_ticks["tick"] == tick_val]
-            if tick_data.empty:
+            if tick_val not in grouped_ticks:
                 continue
             
             t_side_players = []
@@ -149,13 +338,32 @@ def extract_demo(dem_path, output_dir):
             t_alive = 0
             ct_alive = 0
             
-            for _, p in tick_data.iterrows():
+            for p in grouped_ticks[tick_val]:
                 team_num = int(p.get("team_num", 0))
                 is_alive = bool(p.get("is_alive", False))
                 
+                player_name = str(p.get("name", ""))
+                
+                # Check recent damage
+                took_molly = False
+                if player_name in molly_damage_ticks:
+                    import bisect
+                    ticks_list = molly_damage_ticks[player_name]
+                    idx = bisect.bisect_right(ticks_list, tick_val)
+                    if idx > 0 and (tick_val - ticks_list[idx-1] <= 32):
+                        took_molly = True
+                            
+                took_he = False
+                if player_name in he_damage_ticks:
+                    import bisect
+                    ticks_list = he_damage_ticks[player_name]
+                    idx = bisect.bisect_right(ticks_list, tick_val)
+                    if idx > 0 and (tick_val - ticks_list[idx-1] <= 320):
+                        took_he = True
+
                 player_data = {
                     "steamID": int(p.get("steamid", 0)),
-                    "name": str(p.get("name", "")),
+                    "name": player_name,
                     "x": float(p.get("X", 0)),
                     "y": float(p.get("Y", 0)),
                     "z": float(p.get("Z", 0)),
@@ -163,10 +371,13 @@ def extract_demo(dem_path, output_dir):
                     "viewY": float(p.get("pitch", 0)),
                     "hp": int(p.get("health", 0)),
                     "armor": int(p.get("armor_value", 0)),
+                    "cash": int(p.get("CCSPlayerController.CCSPlayerController_InGameMoneyServices.m_iAccount", 0)),
                     "activeWeapon": str(p.get("active_weapon_name", "")),
                     "isAlive": is_alive,
                     "isDefusing": bool(p.get("is_defusing", False)),
-                    "isBlinded": bool(p.get("is_blinded", False)),
+                    "isBlinded": float(p.get("flash_duration", 0.0)) > 0.0,
+                    "tookMollyDamage": took_molly,
+                    "tookHEDamage": took_he,
                 }
                 
                 if team_num == 2:  # T side in demo
@@ -185,6 +396,54 @@ def extract_demo(dem_path, output_dir):
             secs = int(elapsed_secs % 60)
             clock_time = f"{minutes}:{secs:02d}"
             
+            # ── Active smokes at this tick ──
+            active_smokes = []
+            for s in round_smokes:
+                if s["start_tick"] <= tick_val <= s["end_tick"]:
+                    active_smokes.append({
+                        "entityid": s["entityid"],
+                        "x": s["x"], "y": s["y"], "z": s["z"],
+                        "throwX": s["throw_x"], "throwY": s["throw_y"], "throwZ": s["throw_z"],
+                        "thrower": s["thrower"],
+                        "trajectory": s["trajectory"]
+                    })
+            
+            # ── Active fires (molotov/incendiary) at this tick ──
+            active_fires = []
+            for f in round_fires:
+                if f["start_tick"] <= tick_val <= f["end_tick"]:
+                    active_fires.append({
+                        "entityid": f["entityid"],
+                        "x": f["x"], "y": f["y"], "z": f["z"],
+                        "throwX": f["throw_x"], "throwY": f["throw_y"], "throwZ": f["throw_z"],
+                        "thrower": f["thrower"],
+                        "trajectory": f["trajectory"]
+                    })
+            
+            active_nades = []
+            for n in round_nades:
+                if n["start_tick"] <= tick_val <= n["end_tick"]:
+                    active_nades.append({
+                        "entityid": n["entityid"],
+                        "x": n["x"], "y": n["y"], "z": n["z"],
+                        "throwX": n["throw_x"], "throwY": n["throw_y"], "throwZ": n["throw_z"],
+                        "thrower": n["thrower"],
+                        "startTick": n["start_tick"],
+                        "trajectory": n["trajectory"]
+                    })
+
+            active_flashes = []
+            for f in round_flashes:
+                if f["start_tick"] <= tick_val <= f["end_tick"]:
+                    active_flashes.append({
+                        "entityid": f["entityid"],
+                        "x": f["x"], "y": f["y"], "z": f["z"],
+                        "throwX": f["throw_x"], "throwY": f["throw_y"], "throwZ": f["throw_z"],
+                        "thrower": f["thrower"],
+                        "startTick": f["start_tick"],
+                        "trajectory": f["trajectory"]
+                    })
+            
             frame = {
                 "tick": tick_val,
                 "clockTime": clock_time,
@@ -195,7 +454,11 @@ def extract_demo(dem_path, output_dir):
                 "ct": {
                     "alivePlayers": ct_alive,
                     "players": ct_side_players
-                }
+                },
+                "smokes": active_smokes,
+                "fires": active_fires,
+                "nades": active_nades,
+                "flashes": active_flashes
             }
             frames.append(frame)
         
@@ -249,16 +512,23 @@ def extract_demo(dem_path, output_dir):
     
     player_info = parser.parse_player_info()
     name_to_team = {}
-    name_to_team_num = {}
     all_player_names = set()
     for _, row in player_info.iterrows():
-        pname = safe_name(row.get("name", ""))
+        def safe_name_local(val):
+            import math as _m
+            if val is None or (isinstance(val, float) and _m.isnan(val)): return ""
+            s = str(val).strip()
+            return "" if s.lower() in ("nan", "none", "") else s
+        
+        pname = safe_name_local(row.get("name", ""))
         if not pname:
             continue
-        t_id = row["team_number"]
-        name_to_team[pname] = t_team_name if t_id == 2 else ct_team_name
-        name_to_team_num[pname] = t_id
         all_player_names.add(pname)
+        # Fallback if player wasn't active in any round to get tracked
+        if pname not in player_to_team_name:
+            player_to_team_name[pname] = "Unknown"
+    
+    name_to_team = player_to_team_name
 
     def make_empty_stats():
         return {
@@ -289,12 +559,10 @@ def extract_demo(dem_path, output_dir):
         return -1
 
     def is_player_t_side_in_round(player_name, round_num):
-        """Determine if a player is on T side in a given round (sides swap at round 13)."""
-        base_team_num = name_to_team_num.get(player_name, 0)
-        if round_num <= 12:
-            return base_team_num == 2  # team_num 2 = T in first half
-        else:
-            return base_team_num == 3  # team_num 3 was CT, now on T side
+        """Determine if a player is on T side in a given round precisely using tick data."""
+        if player_name in player_to_side_per_round and round_num in player_to_side_per_round[player_name]:
+            return player_to_side_per_round[player_name][round_num] == "T"
+        return False
 
     if "player_death" in events:
         df_death = events["player_death"]
@@ -520,7 +788,7 @@ if __name__ == "__main__":
             base = os.path.splitext(os.path.basename(dem_file))[0]
             out_dir = os.path.join(base_out_dir, base)
             
-            if os.path.exists(out_dir) and os.path.exists(os.path.join(out_dir, "round_1.json")):
+            if os.path.exists(out_dir) and os.path.exists(os.path.join(out_dir, "match_stats.json")):
                 print(f"[*] Skipping {dem_file} (already extracted to {out_dir})")
                 continue
                 

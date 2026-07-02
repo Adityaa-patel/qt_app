@@ -93,6 +93,8 @@ void PlayerGraphicsItem::updateState(const PlayerFrameData& pData, const QPointF
     m_blindedForTicks = pData.blindedForTicks;
     m_hasBomb = pData.hasBomb;
     m_isDefusing = pData.isDefusing;
+    m_tookMollyDamage = pData.tookMollyDamage;
+    m_tookHEDamage = pData.tookHEDamage;
     
     if (m_isAlive && !m_isDimmed) {
         m_aimLine->setVisible(true);
@@ -127,8 +129,13 @@ void PlayerGraphicsItem::paint(QPainter *painter, const QStyleOptionGraphicsItem
     }
     
     if (m_isAlive && m_isBlinded) {
-        drawColor = QColor(255, 240, 180, drawColor.alpha());
-        textColor = QColor(88, 88, 88);
+        drawColor = QColor(255, 255, 255, drawColor.alpha()); // Whiter when flashed
+        textColor = QColor(50, 50, 50);
+    } else if (m_isAlive && m_tookMollyDamage) {
+        drawColor = QColor(255, 50, 50, drawColor.alpha()); // Red when molly damage
+    } else if (m_isAlive && m_tookHEDamage) {
+        drawColor = QColor(255, 255, 0, drawColor.alpha()); // Yellower when HE damage
+        textColor = QColor(0, 0, 0);
     }
     
     if (m_isDimmed) {

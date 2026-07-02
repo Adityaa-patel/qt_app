@@ -116,7 +116,16 @@ void PlayerInfoWidget::updateRow(PlayerRow& row, const PlayerFrameData& player, 
             "QProgressBar { background-color: transparent; border: none; }"
         );
     } else {
-        row.container->setStyleSheet("QWidget { background-color: #212129; border: 1px solid #2d2d37; border-radius: 4px; }");
+        QString bgColor = "#212129";
+        if (player.isBlinded) {
+            bgColor = "#5a606b"; // Lighter grey for flash
+        } else if (player.tookMollyDamage) {
+            bgColor = "#521c1c"; // Dark red for molly
+        } else if (player.tookHEDamage) {
+            bgColor = "#4f4f1d"; // Dark yellow for HE grenade
+        }
+        
+        row.container->setStyleSheet(QString("QWidget { background-color: %1; border: 1px solid #2d2d37; border-radius: 4px; }").arg(bgColor));
         row.nameLabel->setStyleSheet("color: #ffffff; font-weight: bold; font-size: 12px; border: none;");
         row.cashLabel->setStyleSheet("color: #00ff66; font-weight: bold; font-size: 11px; border: none;");
         row.hpLabel->setStyleSheet("color: #a0a0a5; font-size: 10px; font-weight: bold; border: none;");

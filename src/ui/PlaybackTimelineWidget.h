@@ -22,6 +22,8 @@ public:
 
     enum Mode { Playback, Recording };
 
+    bool eventFilter(QObject *obj, QEvent *event) override;
+
     void updateData(
         double currentTick, 
         double startTick,

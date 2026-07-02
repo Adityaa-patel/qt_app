@@ -35,34 +35,62 @@ MainWindow::MainWindow(QWidget *parent)
         m_filterWidget->updateMatchQuery();
         statusBar()->showMessage("Ready");
 
-        m_extractionProcess = new QProcess(this);
-        m_extractionProcess->setProgram("python3");
-        m_extractionProcess->setArguments({
-            AppPaths::extractDemoScript(),
-            AppPaths::demosDir(),
-            AppPaths::extractedDataDir()
-        });
-
-        connect(m_extractionProcess, &QProcess::readyReadStandardOutput, this, [this]() {
-            QString out = m_extractionProcess->readAllStandardOutput();
-            QStringList lines = out.split('\n', Qt::SkipEmptyParts);
-            if (!lines.isEmpty()) {
-                statusBar()->showMessage("Extracting: " + lines.last().trimmed());
+        // Check if there are any demos that still need extraction
+        QDir demosDir(AppPaths::demosDir());
+        QDir extractedDir(AppPaths::extractedDataDir());
+        bool needsExtraction = false;
+        for (const QFileInfo &fi : demosDir.entryInfoList(QStringList() << "*.dem", QDir::Files)) {
+            QString base = fi.baseName();
+            QString statsPath = extractedDir.filePath(base + "/match_stats.json");
+            if (!QFileInfo::exists(statsPath)) {
+                needsExtraction = true;
+                break;
             }
-        });
+        }
 
-        connect(m_extractionProcess, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished),
-                this, [this](int exitCode, QProcess::ExitStatus) {
-            if (exitCode == 0) {
-                DatabaseManager::instance().scanExtractedData();
-                m_filterWidget->updateMatchQuery();
-                statusBar()->showMessage("All demos processed");
-            } else {
-                statusBar()->showMessage("Demo extraction finished with errors");
-            }
-        });
+        if (needsExtraction) {
+            m_extractionProcess = new QProcess(this);
+            m_extractionProcess->setProgram("python3");
+            m_extractionProcess->setArguments({
+                AppPaths::extractDemoScript(),
+                AppPaths::demosDir(),
+                AppPaths::extractedDataDir()
+            });
 
-        m_extractionProcess->start();
+            // Cycling dots animation timer for extraction status
+            m_extractionAnimTimer = new QTimer(this);
+            m_extractionAnimTimer->setInterval(500);
+            m_extractionLastLine = "Extracting demos";
+            connect(m_extractionAnimTimer, &QTimer::timeout, this, [this]() {
+                m_extractionDotCount = (m_extractionDotCount % 3) + 1;
+                QString dots = QString(".").repeated(m_extractionDotCount);
+                statusBar()->showMessage(m_extractionLastLine + dots);
+            });
+
+            connect(m_extractionProcess, &QProcess::readyReadStandardOutput, this, [this]() {
+                QString out = m_extractionProcess->readAllStandardOutput();
+                QStringList lines = out.split('\n', Qt::SkipEmptyParts);
+                if (!lines.isEmpty()) {
+                    m_extractionLastLine = "Extracting: " + lines.last().trimmed();
+                }
+            });
+
+            connect(m_extractionProcess, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished),
+                    this, [this](int exitCode, QProcess::ExitStatus) {
+                m_extractionAnimTimer->stop();
+                if (exitCode == 0) {
+                    statusBar()->showMessage("Extraction complete. Updating database...");
+                    DatabaseManager::instance().scanExtractedData();
+                    m_filterWidget->updateMatchQuery();
+                    statusBar()->showMessage("All demos processed and database updated");
+                } else {
+                    statusBar()->showMessage("Demo extraction finished with errors");
+                }
+            });
+
+            m_extractionProcess->start();
+            m_extractionAnimTimer->start();
+        }
     } else {
         statusBar()->showMessage("Database initialization failed!");
     }
@@ -71,6 +99,7 @@ MainWindow::MainWindow(QWidget *parent)
 MainWindow::~MainWindow() {
     QThreadPool::globalInstance()->clear();
     
+    if (m_extractionAnimTimer) m_extractionAnimTimer->stop();
     if (m_extractionProcess && m_extractionProcess->state() != QProcess::NotRunning) {
         m_extractionProcess->kill();
         m_extractionProcess->waitForFinished(500);
@@ -145,12 +174,8 @@ void MainWindow::createLayout() {
     m_infoTabWidget->addTab(m_playerInfoWidget, "Player Info");
     m_infoTabWidget->addTab(m_matchStatsWidget, "Match Stats");
     
-    m_timelineWidget = new TimelineWidget(m_rightSplitter);
-    
     m_rightSplitter->addWidget(m_infoTabWidget);
-    m_rightSplitter->addWidget(m_timelineWidget);
     m_rightSplitter->setStretchFactor(0, 1);
-    m_rightSplitter->setStretchFactor(1, 1);
     
     m_mainSplitter->addWidget(m_rightSplitter);
     
@@ -259,6 +284,7 @@ void MainWindow::onFrameUpdated(const FrameData &frame) {
     
     int animationDuration = m_replayManager->getCurrentDurationMs();
     m_mapView->updatePlayers(frame, animationDuration);
+    m_mapView->updateGrenades(frame);
 
     m_playbackTimeline->updateData(
         m_replayManager->getCurrentTick(),
@@ -318,9 +344,7 @@ void MainWindow::onRoundSelected(const QString &matchId, int roundNum) {
             }
         }
 
-        m_replayManager->generateSimulatedDemo(matchId, mapName, roundNum);
-        m_mapView->clearHeatmap();
-        statusBar()->showMessage(QString("Loaded simulated replay for %1 (Round %2)").arg(matchId).arg(roundNum));
+        statusBar()->showMessage(QString("Round %1 data not found. Re-extract the demo or wait for extraction to finish.").arg(roundNum));
     }
 }
 

@@ -39,6 +39,8 @@ struct PlayerFrameData {
     bool hasHelmet;
     bool isDefusing;
     bool isBlinded;
+    bool tookMollyDamage;
+    bool tookHEDamage;
     int blindedForTicks;
     
     int nextProjectileThrowTick = -1;
@@ -62,11 +64,35 @@ struct SmokeData {
     int grenadeEntityID;
     int startTick;
     double x, y, z;
+    double throwX, throwY, throwZ;  // Thrower position for trajectory line
+    QString thrower;
+    std::vector<std::pair<double, double>> trajectory;
 };
 
 struct FireData {
     int uniqueID;
     double x, y, z;
+    double throwX, throwY, throwZ;  // Thrower position for trajectory line
+    QString thrower;
+    std::vector<std::pair<double, double>> trajectory;
+};
+
+struct NadeData {
+    int entityID;
+    int startTick;
+    double x, y, z;
+    double throwX, throwY, throwZ;
+    QString thrower;
+    std::vector<std::pair<double, double>> trajectory;
+};
+
+struct FlashData {
+    int entityID;
+    int startTick;
+    double x, y, z;
+    double throwX, throwY, throwZ;
+    QString thrower;
+    std::vector<std::pair<double, double>> trajectory;
 };
 
 struct BombData {
@@ -80,6 +106,8 @@ struct FrameData {
     QVector<ProjectileData> projectiles;
     QVector<SmokeData> smokes;
     QVector<FireData> fires;
+    QVector<NadeData> nades;
+    QVector<FlashData> flashes;
     BombData bomb;
     bool bombPlanted;
     QString clockTime;

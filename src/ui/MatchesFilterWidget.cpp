@@ -64,6 +64,7 @@ void MatchesFilterWidget::createUI() {
     connect(rescanBtn, &QPushButton::clicked, this, [this]() {
         m_statusLabel->setStyleSheet("color: #ffaa00; font-size: 11px;");
         
+        clearModels();
         DatabaseManager::instance().runExtractionAndScan(
             AppPaths::demosDir(),
             AppPaths::extractedDataDir(),
@@ -374,6 +375,13 @@ void MatchesFilterWidget::updateRoundQuery() {
     m_roundModel->setQuery(queryStr, DatabaseManager::instance().database());
     m_roundListView->setEnabled(true);
     m_analyticsBtn->setEnabled(true);
+}
+
+void MatchesFilterWidget::clearModels() {
+    m_matchModel->clear();
+    m_matchModel->setQuery("", DatabaseManager::instance().database());
+    m_roundModel->clear();
+    m_roundModel->setQuery("", DatabaseManager::instance().database());
 }
 
 void MatchesFilterWidget::onMatchSelected(const QModelIndex &index) {

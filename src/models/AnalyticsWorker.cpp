@@ -5,7 +5,6 @@
 #include <QJsonObject>
 #include <QJsonArray>
 #include <QDebug>
-#include <QRandomGenerator>
 #include <QThread>
 
 AnalyticsWorker::AnalyticsWorker(const QString &matchId, const QString &mapName,
@@ -28,8 +27,8 @@ void AnalyticsWorker::run() {
         emit progressUpdated(30);
         processRealJson(points);
     } else {
-        emit progressUpdated(40);
-        generateMockClusters(points);
+        emit analyticsFailed("No extracted round data found. Extract the demo first.");
+        return;
     }
 
     emit progressUpdated(90);
@@ -94,48 +93,4 @@ void AnalyticsWorker::processRealJson(QVector<PlayerFrameData> &points) {
     }
 }
 
-void AnalyticsWorker::generateMockClusters(QVector<PlayerFrameData> &points) {
-    QRandomGenerator *rand = QRandomGenerator::global();
 
-    int pointCount = 600;
-    
-    double aX = 1500, aY = -500;
-    double bX = -500, bY = 1500;
-
-    QString normMap = m_mapName.toLower();
-    if (normMap.contains("mirage")) {
-        aX = 1000; aY = -1000;
-        bX = -1000; bY = 1000;
-    } else if (normMap.contains("ancient")) {
-        aX = 1200; aY = -1200;
-        bX = -1200; bY = 1200;
-    } else if (normMap.contains("dust2")) {
-        aX = 1000; aY = 800;
-        bX = -1200; bY = 1200;
-    }
-
-    for (int i = 0; i < pointCount; ++i) {
-        PlayerFrameData pData;
-        pData.side = (rand->bounded(2) == 0) ? "T" : "CT";
-
-        if (!m_side.isEmpty() && m_side != pData.side) {
-            continue; // Skip if side doesn't match filter
-        }
-
-        if (rand->bounded(100) < 70) {
-            bool isA = (rand->bounded(2) == 0);
-            double centerX = isA ? aX : bX;
-            double centerY = isA ? aY : bY;
-
-            pData.x = centerX + rand->bounded(-150, 150);
-            pData.y = centerY + rand->bounded(-150, 150);
-        } else {
-            pData.x = rand->bounded(-2500, 2500);
-            pData.y = rand->bounded(-2500, 2500);
-        }
-
-        pData.z = 0;
-        pData.name = QString("Player%1").arg(rand->bounded(1, 6));
-        points.push_back(pData);
-    }
-}

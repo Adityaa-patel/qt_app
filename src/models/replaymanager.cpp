@@ -11,6 +11,7 @@ ReplayManager::ReplayManager(QObject *parent)
       m_totalTicks(0), m_currentRound(0), m_playbackSpeed(1.0)
 {
     m_timer = new QTimer(this);
+    m_timer->setTimerType(Qt::PreciseTimer);
     m_timer->setSingleShot(true);
     connect(m_timer, &QTimer::timeout, this, &ReplayManager::nextFrame);
 }
@@ -116,9 +117,12 @@ void ReplayManager::parseJsonSingleRound(const QString &filePath) {
             pData.isAlive = pObj["isAlive"].toBool();
             pData.hp = pObj["hp"].toInt();
             pData.armor = pObj["armor"].toInt();
+            pData.cash = pObj["cash"].toInt();
             pData.activeWeapon = pObj["activeWeapon"].toString();
             pData.isDefusing = pObj["isDefusing"].toBool();
             pData.isBlinded = pObj["isBlinded"].toBool();
+            pData.tookMollyDamage = pObj["tookMollyDamage"].toBool();
+            pData.tookHEDamage = pObj["tookHEDamage"].toBool();
             frame.t.players.push_back(pData);
         }
         
@@ -139,10 +143,100 @@ void ReplayManager::parseJsonSingleRound(const QString &filePath) {
             pData.isAlive = pObj["isAlive"].toBool();
             pData.hp = pObj["hp"].toInt();
             pData.armor = pObj["armor"].toInt();
+            pData.cash = pObj["cash"].toInt();
             pData.activeWeapon = pObj["activeWeapon"].toString();
             pData.isDefusing = pObj["isDefusing"].toBool();
             pData.isBlinded = pObj["isBlinded"].toBool();
+            pData.tookMollyDamage = pObj["tookMollyDamage"].toBool();
+            pData.tookHEDamage = pObj["tookHEDamage"].toBool();
             frame.ct.players.push_back(pData);
+        }
+        
+        // Parse active smoke clouds
+        QJsonArray smokesArray = frameObj["smokes"].toArray();
+        for (const QJsonValue &sVal : smokesArray) {
+            QJsonObject sObj = sVal.toObject();
+            SmokeData smoke;
+            smoke.grenadeEntityID = sObj["entityid"].toInt();
+            smoke.startTick = frame.tick;
+            smoke.x = sObj["x"].toDouble();
+            smoke.y = sObj["y"].toDouble();
+            smoke.z = sObj["z"].toDouble();
+            smoke.throwX = sObj["throwX"].toDouble();
+            smoke.throwY = sObj["throwY"].toDouble();
+            smoke.throwZ = sObj["throwZ"].toDouble();
+            smoke.thrower = sObj["thrower"].toString();
+            QJsonArray trajArray = sObj["trajectory"].toArray();
+            for (const QJsonValue &tv : trajArray) {
+                QJsonArray pt = tv.toArray();
+                if (pt.size() >= 2) smoke.trajectory.push_back({pt[0].toDouble(), pt[1].toDouble()});
+            }
+            frame.smokes.push_back(smoke);
+        }
+        
+        // Parse active fire zones (molotov/incendiary)
+        QJsonArray firesArray = frameObj["fires"].toArray();
+        for (const QJsonValue &fVal : firesArray) {
+            QJsonObject fObj = fVal.toObject();
+            FireData fire;
+            fire.uniqueID = fObj["entityid"].toInt();
+            fire.x = fObj["x"].toDouble();
+            fire.y = fObj["y"].toDouble();
+            fire.z = fObj["z"].toDouble();
+            fire.throwX = fObj["throwX"].toDouble();
+            fire.throwY = fObj["throwY"].toDouble();
+            fire.throwZ = fObj["throwZ"].toDouble();
+            fire.thrower = fObj["thrower"].toString();
+            QJsonArray trajArray = fObj["trajectory"].toArray();
+            for (const QJsonValue &tv : trajArray) {
+                QJsonArray pt = tv.toArray();
+                if (pt.size() >= 2) fire.trajectory.push_back({pt[0].toDouble(), pt[1].toDouble()});
+            }
+            frame.fires.push_back(fire);
+        }
+        
+        // Parse active HE grenades
+        QJsonArray nadesArray = frameObj["nades"].toArray();
+        for (const QJsonValue &nVal : nadesArray) {
+            QJsonObject nObj = nVal.toObject();
+            NadeData nade;
+            nade.entityID = nObj["entityid"].toInt();
+            nade.startTick = nObj["startTick"].toInt();
+            nade.x = nObj["x"].toDouble();
+            nade.y = nObj["y"].toDouble();
+            nade.z = nObj["z"].toDouble();
+            nade.throwX = nObj["throwX"].toDouble();
+            nade.throwY = nObj["throwY"].toDouble();
+            nade.throwZ = nObj["throwZ"].toDouble();
+            nade.thrower = nObj["thrower"].toString();
+            QJsonArray trajArray = nObj["trajectory"].toArray();
+            for (const QJsonValue &tv : trajArray) {
+                QJsonArray pt = tv.toArray();
+                if (pt.size() >= 2) nade.trajectory.push_back({pt[0].toDouble(), pt[1].toDouble()});
+            }
+            frame.nades.push_back(nade);
+        }
+
+        // Parse active flashes
+        QJsonArray flashesArray = frameObj["flashes"].toArray();
+        for (const QJsonValue &fVal : flashesArray) {
+            QJsonObject fObj = fVal.toObject();
+            FlashData flash;
+            flash.entityID = fObj["entityid"].toInt();
+            flash.startTick = fObj["startTick"].toInt();
+            flash.x = fObj["x"].toDouble();
+            flash.y = fObj["y"].toDouble();
+            flash.z = fObj["z"].toDouble();
+            flash.throwX = fObj["throwX"].toDouble();
+            flash.throwY = fObj["throwY"].toDouble();
+            flash.throwZ = fObj["throwZ"].toDouble();
+            flash.thrower = fObj["thrower"].toString();
+            QJsonArray trajArray = fObj["trajectory"].toArray();
+            for (const QJsonValue &tv : trajArray) {
+                QJsonArray pt = tv.toArray();
+                if (pt.size() >= 2) flash.trajectory.push_back({pt[0].toDouble(), pt[1].toDouble()});
+            }
+            frame.flashes.push_back(flash);
         }
         
         m_frames.push_back(frame);
@@ -210,82 +304,7 @@ void ReplayManager::parseJsonRounds(const QString &filePath) {
     throw std::runtime_error("No round data found in JSON");
 }
 
-void ReplayManager::generateSimulatedDemo(const QString &matchId, const QString &mapName, int roundNum) {
-    m_matchData.matchID = matchId;
-    m_matchData.mapName = mapName;
-    m_matchData.totalRounds = 24;
-    m_matchData.tTeamName = "The MongolZ";
-    m_matchData.ctTeamName = "Lynn Vision";
 
-    RoundData round;
-    round.roundNum = roundNum;
-    round.winnerSide = (roundNum % 2 == 0) ? "T" : "CT";
-    round.reasonEnded = "BombDefused";
-    round.tScore = 10;
-    round.ctScore = 8;
-    m_matchData.rounds.clear();
-    m_matchData.rounds.push_back(round);
-
-    m_frames.clear();
-    int totalTicks = 1200; // ~20 seconds of playback
-
-    double targetX = (roundNum % 2 == 0) ? 1200 : -1200;
-    double targetY = (roundNum % 2 == 0) ? -1200 : 1200;
-
-    for (int t = 0; t < totalTicks; ++t) {
-        FrameData frame;
-        frame.tick = t;
-        
-        int secs = t / 64;
-        frame.clockTime = QString("%1:%2").arg(secs / 60).arg(secs % 60, 2, 10, QChar('0'));
-        
-        frame.t.alivePlayers = 5;
-        frame.ct.alivePlayers = 5;
-
-        QStringList tNames = {"bLitz", "910", "Techno4K", "Senzu", "mzinho"};
-        for (int i = 0; i < 5; ++i) {
-            PlayerFrameData p;
-            p.steamID = 1000 + i;
-            p.name = tNames[i];
-            p.side = "T";
-            p.isAlive = (t < 1000 || i < 3); // some players die later
-            
-            double progress = (double)t / totalTicks;
-            p.x = -2000 + progress * (targetX - (-2000)) + i * 80;
-            p.y = -2000 + progress * (targetY - (-2000)) + i * 80;
-            p.z = 0;
-            
-            frame.t.players.push_back(p);
-        }
-
-        QStringList ctNames = {"Westmelon", "Language", "Starry", "z4kr", "Jee"};
-        for (int i = 0; i < 5; ++i) {
-            PlayerFrameData p;
-            p.steamID = 2000 + i;
-            p.name = ctNames[i];
-            p.side = "CT";
-            p.isAlive = (t < 900 || i < 4);
-            
-            p.x = targetX + std::sin((double)t / 50.0 + i) * 200;
-            p.y = targetY + std::cos((double)t / 50.0 + i) * 200;
-            p.z = 0;
-            
-            frame.ct.players.push_back(p);
-        }
-
-        m_frames.push_back(frame);
-    }
-
-    m_totalTicks = m_frames.size();
-    m_currentTick = 0;
-    m_currentRound = roundNum;
-    if (m_totalTicks > 0) {
-        m_currentFrame = m_frames[0];
-    }
-
-    emit demoLoaded(m_matchData);
-    emit tickChanged(0);
-}
 
 void ReplayManager::parseDemo(const QString &demoPath) {
     
@@ -297,6 +316,9 @@ void ReplayManager::parseDemo(const QString &demoPath) {
 
 void ReplayManager::play() {
     if (!m_isPlaying && m_totalTicks > 0) {
+        if (m_currentTick >= m_totalTicks - 1) {
+            seekToTick(0);
+        }
         m_isPlaying = true;
         scheduleNextFrame();
         emit playbackStarted();

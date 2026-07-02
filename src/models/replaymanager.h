@@ -26,7 +26,7 @@ public:
     double getPlaybackSpeed() const { return m_playbackSpeed; }
     void setPlaybackSpeed(double speed);
     
-    void generateSimulatedDemo(const QString &matchId, const QString &mapName, int roundNum);
+
     
     const FrameData& getCurrentFrame() const { return m_currentFrame; }
     const MatchData& getMatchData() const { return m_matchData; }

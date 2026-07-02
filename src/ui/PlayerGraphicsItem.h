@@ -51,6 +51,8 @@ private:
     int m_blindedForTicks;
     bool m_hasBomb;
     bool m_isDefusing;
+    bool m_tookMollyDamage;
+    bool m_tookHEDamage;
     
     QPropertyAnimation *m_posAnimation;
     QTimer *m_damageFlashTimer;

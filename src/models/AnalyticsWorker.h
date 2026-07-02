@@ -31,7 +31,7 @@ private:
     QStringList m_jsonFilePaths;
 
     void processRealJson(QVector<PlayerFrameData> &points);
-    void generateMockClusters(QVector<PlayerFrameData> &points);
+
 };
 
 #endif // ANALYTICSWORKER_H

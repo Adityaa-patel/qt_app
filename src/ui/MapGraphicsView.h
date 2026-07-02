@@ -4,6 +4,8 @@
 #include <QGraphicsView>
 #include <QGraphicsScene>
 #include <QGraphicsPixmapItem>
+#include <QGraphicsEllipseItem>
+#include <QGraphicsLineItem>
 #include <QString>
 #include <QVector>
 #include <QMap>
@@ -29,6 +31,7 @@ public:
     void showHeatmap(const QVector<PlayerFrameData>& points, double smoothing = 1.0);
     void clearHeatmap();
     void clearPlayers();
+    void updateGrenades(const FrameData &frame);
 
 signals:
     void playerClicked(qint64 steamID);
@@ -46,6 +49,13 @@ private:
     HeatmapGraphicsItem *heatmapItem;
     
     QMap<qint64, PlayerGraphicsItem*> m_playerItems;
+    
+    // Grenade overlay items
+    QVector<QGraphicsEllipseItem*> m_smokeItems;
+    QVector<QGraphicsEllipseItem*> m_fireItems;
+    QVector<QGraphicsEllipseItem*> m_nadeItems;
+    QVector<QGraphicsEllipseItem*> m_flashItems;
+    QVector<QGraphicsPathItem*> m_trajectoryItems;
     
     QString currentMapName;
     bool currentIsUpperView;

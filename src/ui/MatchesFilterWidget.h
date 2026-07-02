@@ -28,6 +28,8 @@ public:
 
     void updateMatchQuery();
     void updateRoundQuery();
+    void clearModels();
+    int matchRowCount() const { return m_matchModel ? m_matchModel->rowCount() : -1; }
 
 signals:
     void matchSelected(const QString &matchId);

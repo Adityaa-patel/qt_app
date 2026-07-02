@@ -36,7 +36,7 @@ bool DatabaseManager::initialize(const QString &dbPath) {
     m_db.setDatabaseName(dbPath);
 
     if (!m_db.open()) {
-        qDebug() << "Failed to open SQLite database at" << dbPath << ":" << m_db.lastError().text();
+        qWarning() << "FAILED to open database:" << m_db.lastError().text();
         return false;
     }
 
@@ -52,7 +52,6 @@ bool DatabaseManager::initialize(const QString &dbPath) {
 
     createTables();
     m_initialized = true;
-    qDebug() << "SQLite Database initialized successfully at" << dbPath;
     return true;
 }
 
@@ -308,23 +307,19 @@ void DatabaseManager::scanExtractedData() {
 
     while (it.hasNext()) {
         QString firstRoundPath = it.next();
+        
         QFileInfo firstRoundInfo(firstRoundPath);
         QDir matchDir = firstRoundInfo.dir();
-        QString folderName = matchDir.dirName(); // This is like 'the-mongolz-vs-lynn-vision-ancient'
+        QString folderName = matchDir.dirName();
         
         if (folderName == extractedDir.dirName()) {
             qDebug() << "Skipping loose round_1.json in root directory:" << firstRoundPath;
             continue;
         }
         
-        QFile firstRoundFile(firstRoundPath);
-        if (!firstRoundFile.open(QIODevice::ReadOnly)) continue;
-        
-        QByteArray data = firstRoundFile.readAll();
-        firstRoundFile.close();
-        
-        QJsonDocument doc = QJsonDocument::fromJson(data);
-        QJsonObject root = doc.object();
+        // Read ONLY the first 1KB of round_1.json for metadata (not the full 30-100MB file)
+        QJsonObject root = readJsonHeader(firstRoundPath);
+        if (root.isEmpty()) continue;
         
         QString mapName = root["mapName"].toString();
         QString tTeam = root["tTeam"].toString();
@@ -349,12 +344,9 @@ void DatabaseManager::scanExtractedData() {
         QVector<RoundInfo> rounds;
         
         for (const QFileInfo& fileInfo : fileList) {
-            QFile roundFile(fileInfo.absoluteFilePath());
-            if (!roundFile.open(QIODevice::ReadOnly)) continue;
-            
-            QJsonDocument rDoc = QJsonDocument::fromJson(roundFile.readAll());
-            QJsonObject rObj = rDoc.object();
-            roundFile.close();
+            // Read only the header of each round file (first 1KB)
+            QJsonObject rObj = readJsonHeader(fileInfo.absoluteFilePath());
+            if (rObj.isEmpty()) continue;
             
             RoundInfo ri;
             ri.roundNum = rObj["roundNum"].toInt();
@@ -392,6 +384,7 @@ void DatabaseManager::scanExtractedData() {
             );
         }
 
+        // match_stats.json is small (few KB), safe to read fully
         QString statsFilePath = matchDir.absoluteFilePath("match_stats.json");
         QFile statsFile(statsFilePath);
         if (statsFile.open(QIODevice::ReadOnly)) {
@@ -409,9 +402,31 @@ void DatabaseManager::scanExtractedData() {
             statsFile.close();
         }
         
-        qDebug() << "Successfully scanned" << rounds.size() << "rounds and stats for" << folderName 
-                 << "| Score:" << tTeam << finalTeamAScore << "-" << finalTeamBScore << ctTeam;
+        qDebug() << "Scanned" << rounds.size() << "rounds for" << folderName;
     }
     
     m_db.commit();
+}
+
+QJsonObject DatabaseManager::readJsonHeader(const QString &filePath) {
+    QFile file(filePath);
+    if (!file.open(QIODevice::ReadOnly)) return {};
+    
+    // Read only the first 1KB — all metadata fields (roundNum, mapName, tTeam, etc.)
+    // appear before the massive "frames" array in the JSON structure
+    QByteArray header = file.read(1024);
+    file.close();
+    
+    // Truncate at the "frames" key to avoid incomplete JSON
+    int framesIdx = header.indexOf("\"frames\"");
+    if (framesIdx > 0) {
+        header.truncate(framesIdx);
+        // Strip trailing comma/whitespace and close the object
+        while (header.endsWith(',') || header.endsWith(' ') || header.endsWith('\n') || header.endsWith('\r'))
+            header.chop(1);
+        header.append('}');
+    }
+    
+    QJsonDocument doc = QJsonDocument::fromJson(header);
+    return doc.object();
 }

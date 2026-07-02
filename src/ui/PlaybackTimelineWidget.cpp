@@ -2,6 +2,8 @@
 #include <QIcon>
 #include <QStyle>
 #include <cmath>
+#include <QEvent>
+#include <QMouseEvent>
 
 PlaybackTimelineWidget::PlaybackTimelineWidget(QWidget *parent) 
     : QWidget(parent), m_wasPlayingBeforeDrag(false) 
@@ -63,6 +65,7 @@ PlaybackTimelineWidget::PlaybackTimelineWidget(QWidget *parent)
     connect(m_playbackSlider, &QSlider::sliderPressed, this, &PlaybackTimelineWidget::onSliderPressed);
     connect(m_playbackSlider, &QSlider::sliderReleased, this, &PlaybackTimelineWidget::onSliderReleased);
     connect(m_playbackSlider, &QSlider::valueChanged, this, &PlaybackTimelineWidget::onSliderMoved);
+    m_playbackSlider->installEventFilter(this);
 
     playbackOverlayLayout->addWidget(m_playbackSlider);    // Top
     playbackOverlayLayout->addWidget(m_waveformOverlay); // Bottom
@@ -138,6 +141,24 @@ void PlaybackTimelineWidget::onSliderReleased() {
     if (m_wasPlayingBeforeDrag) {
         emit playToggled(true); 
     }
+}
+
+bool PlaybackTimelineWidget::eventFilter(QObject *obj, QEvent *event) {
+    if (obj == m_playbackSlider && event->type() == QEvent::MouseButtonPress) {
+        QMouseEvent *mouseEvent = static_cast<QMouseEvent *>(event);
+        if (mouseEvent->button() == Qt::LeftButton) {
+            double range = m_playbackSlider->maximum() - m_playbackSlider->minimum();
+            double pos = (double)mouseEvent->pos().x() / m_playbackSlider->width();
+            int newVal = m_playbackSlider->minimum() + (int)(pos * range);
+            
+            // Jump to the clicked position
+            m_playbackSlider->setValue(newVal);
+            // We handled the click for jumping, but we still want the slider to be drag-able.
+            // Letting it fall through works, or we can just return true here but it might break dragging.
+            // A better way is using QStyle, but pos mapping is fine for QSlider::groove that spans the whole width.
+        }
+    }
+    return QWidget::eventFilter(obj, event);
 }
 
 void PlaybackTimelineWidget::updateTimerDisplay(double currentTick, double roundStartTick, double bombPlantedTick, const QString& csVersion) {

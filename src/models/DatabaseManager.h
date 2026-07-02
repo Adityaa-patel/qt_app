@@ -49,6 +49,7 @@ private:
     DatabaseManager& operator=(const DatabaseManager&) = delete;
 
     void createTables();
+    QJsonObject readJsonHeader(const QString &filePath);
 
     QSqlDatabase m_db;
     bool m_initialized;
