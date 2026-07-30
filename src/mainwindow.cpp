@@ -123,7 +123,21 @@ void MainWindow::createMenuBar() {
     viewMenu->addAction(tr("&Reset View"));
     viewMenu->addAction(tr("&Zoom In"));
     viewMenu->addAction(tr("&Zoom Out"));
-    
+    viewMenu->addSeparator();
+
+    QAction *overlaySettingsAction = viewMenu->addAction(tr("&Overlay Settings..."));
+    overlaySettingsAction->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_Comma));
+    connect(overlaySettingsAction, &QAction::triggered, this, [this]() {
+        if (!m_overlaySettingsPanel) {
+            m_overlaySettingsPanel = new OverlaySettingsPanel(this);
+            connect(m_overlaySettingsPanel, &OverlaySettingsPanel::settingsChanged,
+                    this, &MainWindow::onOverlaySettingsChanged);
+        }
+        m_overlaySettingsPanel->show();
+        m_overlaySettingsPanel->raise();
+        m_overlaySettingsPanel->activateWindow();
+    });
+
     QMenu *helpMenu = menuBar()->addMenu(tr("&Help"));
     helpMenu->addAction(tr("&About"));
 }
@@ -170,9 +184,11 @@ void MainWindow::createLayout() {
     
     m_playerInfoWidget = new PlayerInfoWidget(m_infoTabWidget);
     m_matchStatsWidget = new MatchStatsWidget(m_infoTabWidget);
+    m_timelineTabWidget = new TimelineEventsWidget(m_infoTabWidget);
     
     m_infoTabWidget->addTab(m_playerInfoWidget, "Player Info");
     m_infoTabWidget->addTab(m_matchStatsWidget, "Match Stats");
+    m_infoTabWidget->addTab(m_timelineTabWidget, "Timeline");
     
     m_rightSplitter->addWidget(m_infoTabWidget);
     m_rightSplitter->setStretchFactor(0, 1);
@@ -225,15 +241,27 @@ void MainWindow::connectSignals() {
         m_matchStatsWidget->loadMatchStats(matchId);
         
         QSqlQuery query(DatabaseManager::instance().database());
-        query.prepare("SELECT map_name FROM matches WHERE match_id = :match_id");
+        query.prepare("SELECT file_path, map_name FROM matches WHERE match_id = :match_id");
         query.bindValue(":match_id", matchId);
         if (query.exec() && query.next()) {
-            QString mapName = query.value(0).toString();
+            QString filePath = query.value(0).toString();
+            QString mapName = query.value(1).toString();
             m_mapView->updateMap(mapName, true, 0, 0, 1.0);
             m_mapView->clearHeatmap();
             m_mapView->clearPlayers();
             m_replayManager->pause();
+            
+            QString extractedFolder = filePath;
+            if (extractedFolder.endsWith(".dem")) {
+                extractedFolder = extractedFolder.chopped(4);
+            }
+            m_currentCsvPath = AppPaths::extractedDataDir() + "/" + extractedFolder + "/match_events.csv";
+            m_timelineTabWidget->clearEvents();
         }
+    });
+
+    connect(m_timelineTabWidget, &TimelineEventsWidget::eventClicked, this, [this](int tick) {
+        m_replayManager->seekToMatchTick(tick);
     });
 
     connect(m_playbackTimeline, &PlaybackTimelineWidget::playToggled, this, [this](bool playing) {
@@ -275,6 +303,12 @@ void MainWindow::onDemoLoaded(const MatchData &match) {
     m_mapView->updateMap(match.mapName, true, 0, 0, 1.0);
     m_mapView->clearHeatmap();
     onFrameUpdated(m_replayManager->getCurrentFrame());
+    
+    if (!m_currentCsvPath.isEmpty()) {
+        int startTick = m_replayManager->getStartMatchTick();
+        int endTick = m_replayManager->getEndMatchTick();
+        m_timelineTabWidget->loadEventsForRound(m_currentCsvPath, startTick, endTick);
+    }
 }
 
 void MainWindow::onFrameUpdated(const FrameData &frame) {
@@ -394,4 +428,12 @@ void MainWindow::onAnalyticsProgress(int percent) {
 void MainWindow::onAnalyticsFailed(const QString &error) {
     QMessageBox::warning(this, tr("Analytics Failure"), error);
     statusBar()->showMessage("Spatial analytics failed.");
+}
+
+void MainWindow::onOverlaySettingsChanged(const OverlaySettings &settings) {
+    m_mapView->setOverlaySettings(settings);
+    // Redraw immediately so the user sees the change without scrubbing the timeline.
+    // getCurrentFrame() always returns a valid (possibly empty) FrameData,
+    // so this is safe even before a demo is loaded.
+    m_mapView->updateGrenades(m_replayManager->getCurrentFrame());
 }

@@ -387,6 +387,37 @@ void ReplayManager::seekToTick(int tick) {
     }
 }
 
+void ReplayManager::seekToMatchTick(int matchTick) {
+    if (m_frames.isEmpty()) return;
+    
+    // Find the closest frame index
+    int bestIdx = 0;
+    int minDiff = std::abs(m_frames[0].tick - matchTick);
+    
+    for (int i = 1; i < m_frames.size(); ++i) {
+        int diff = std::abs(m_frames[i].tick - matchTick);
+        if (diff < minDiff) {
+            minDiff = diff;
+            bestIdx = i;
+        }
+        if (m_frames[i].tick > matchTick) {
+            break; // Since ticks are sorted
+        }
+    }
+    
+    seekToTick(bestIdx);
+}
+
+int ReplayManager::getStartMatchTick() const {
+    if (m_frames.isEmpty()) return 0;
+    return m_frames.first().tick;
+}
+
+int ReplayManager::getEndMatchTick() const {
+    if (m_frames.isEmpty()) return 0;
+    return m_frames.last().tick;
+}
+
 void ReplayManager::nextFrame() {
     if (m_currentTick < m_totalTicks - 1) {
         seekToTick(m_currentTick + 1);

@@ -11,6 +11,7 @@ MapGraphicsView::MapGraphicsView(QWidget *parent)
     : QGraphicsView(parent), currentIsUpperView(true) {
   scene = new QGraphicsScene(this);
   setScene(scene);
+  m_occlusionRenderer = new OcclusionRenderer(scene, this);
 
   setRenderHint(QPainter::Antialiasing);
   setRenderHint(QPainter::SmoothPixmapTransform);
@@ -240,178 +241,162 @@ void MapGraphicsView::updateGrenades(const FrameData &frame) {
   m_flashItems.clear();
 
   const double smokeRadiusUnits = 144.0;
-  const double fireRadiusUnits = 80.0;
-  const double nadeRadiusUnits = 150.0;
+  const double fireRadiusUnits  = 80.0;
+  const double nadeRadiusUnits  = 150.0;
   const double flashRadiusUnits = 150.0;
 
-  for (const auto &smoke : frame.smokes) {
-    QPointF center = mapToRadar(currentMapName, smoke.x, smoke.y);
+  // ── Smoke clouds ──────────────────────────────────────────────────────────
+  if (m_overlaySettings.showSmokes) {
+    for (const auto &smoke : frame.smokes) {
+      QPointF center = mapToRadar(currentMapName, smoke.x, smoke.y);
+      QPointF edge   = mapToRadar(currentMapName, smoke.x + smokeRadiusUnits, smoke.y);
+      double pixelRadius = std::abs(edge.x() - center.x());
+      if (pixelRadius < 5.0) pixelRadius = 28.0;
 
-    // Calculate pixel radius by mapping a point offset by the unit radius
-    QPointF edge =
-        mapToRadar(currentMapName, smoke.x + smokeRadiusUnits, smoke.y);
-    double pixelRadius = std::abs(edge.x() - center.x());
-    if (pixelRadius < 5.0)
-      pixelRadius = 28.0; // fallback
+      auto *ellipse = new QGraphicsEllipseItem(center.x() - pixelRadius,
+                                               center.y() - pixelRadius,
+                                               pixelRadius * 2, pixelRadius * 2);
+      ellipse->setPen(QPen(QColor(255, 255, 255, 180), 1.5));
+      ellipse->setBrush(QColor(255, 255, 255, 50));
+      ellipse->setZValue(15);
+      scene->addItem(ellipse);
+      m_smokeItems.append(ellipse);
 
-    auto *ellipse = new QGraphicsEllipseItem(center.x() - pixelRadius,
-                                             center.y() - pixelRadius,
-                                             pixelRadius * 2, pixelRadius * 2);
-    ellipse->setPen(QPen(QColor(255, 255, 255, 180), 1.5));
-    ellipse->setBrush(QColor(255, 255, 255, 50));
-    ellipse->setZValue(15); // Above map, below players
-    scene->addItem(ellipse);
-    m_smokeItems.append(ellipse);
-
-    if (!smoke.trajectory.empty()) {
-      QPainterPath path;
-      QPointF startPt = mapToRadar(currentMapName, smoke.trajectory[0].first, smoke.trajectory[0].second);
-      path.moveTo(startPt);
-      for (size_t i = 1; i < smoke.trajectory.size(); ++i) {
-          QPointF pt = mapToRadar(currentMapName, smoke.trajectory[i].first, smoke.trajectory[i].second);
-          path.lineTo(pt);
+      if (m_overlaySettings.showTrajectories && !smoke.trajectory.empty()) {
+        QPainterPath path;
+        QPointF startPt = mapToRadar(currentMapName, smoke.trajectory[0].first, smoke.trajectory[0].second);
+        path.moveTo(startPt);
+        for (size_t i = 1; i < smoke.trajectory.size(); ++i)
+            path.lineTo(mapToRadar(currentMapName, smoke.trajectory[i].first, smoke.trajectory[i].second));
+        auto *pathItem = new QGraphicsPathItem(path);
+        QPen trajPen(QColor(255, 255, 255, 200));
+        trajPen.setCosmetic(true); trajPen.setWidth(2);
+        pathItem->setPen(trajPen); pathItem->setZValue(16);
+        scene->addItem(pathItem); m_trajectoryItems.append(pathItem);
       }
-      auto *pathItem = new QGraphicsPathItem(path);
-      QPen trajPen(QColor(255, 255, 255, 200));
-      trajPen.setCosmetic(true);
-      trajPen.setWidth(2);
-      trajPen.setStyle(Qt::SolidLine);
-      pathItem->setPen(trajPen);
-      pathItem->setZValue(16);
-      scene->addItem(pathItem);
-      m_trajectoryItems.append(pathItem);
     }
   }
 
-  // ── Fire zones (molotov/incendiary): red semi-transparent circles ──
-  for (const auto &fire : frame.fires) {
-    QPointF center = mapToRadar(currentMapName, fire.x, fire.y);
+  // ── Fire zones ────────────────────────────────────────────────────────────
+  if (m_overlaySettings.showFires) {
+    for (const auto &fire : frame.fires) {
+      QPointF center = mapToRadar(currentMapName, fire.x, fire.y);
+      QPointF edge   = mapToRadar(currentMapName, fire.x + fireRadiusUnits, fire.y);
+      double pixelRadius = std::abs(edge.x() - center.x());
+      if (pixelRadius < 3.0) pixelRadius = 16.0;
 
-    QPointF edge = mapToRadar(currentMapName, fire.x + fireRadiusUnits, fire.y);
-    double pixelRadius = std::abs(edge.x() - center.x());
-    if (pixelRadius < 3.0)
-      pixelRadius = 16.0;
+      auto *ellipse = new QGraphicsEllipseItem(center.x() - pixelRadius,
+                                               center.y() - pixelRadius,
+                                               pixelRadius * 2, pixelRadius * 2);
+      ellipse->setPen(QPen(QColor(255, 60, 30, 200), 1.5));
+      ellipse->setBrush(QColor(255, 50, 20, 60));
+      ellipse->setZValue(15);
+      scene->addItem(ellipse); m_fireItems.append(ellipse);
 
-    auto *ellipse = new QGraphicsEllipseItem(center.x() - pixelRadius,
-                                             center.y() - pixelRadius,
-                                             pixelRadius * 2, pixelRadius * 2);
-    ellipse->setPen(QPen(QColor(255, 60, 30, 200), 1.5));
-    ellipse->setBrush(QColor(255, 50, 20, 60));
-    ellipse->setZValue(15);
-    scene->addItem(ellipse);
-    m_fireItems.append(ellipse);
-
-    if (!fire.trajectory.empty()) {
-      QPainterPath path;
-      QPointF startPt = mapToRadar(currentMapName, fire.trajectory[0].first, fire.trajectory[0].second);
-      path.moveTo(startPt);
-      for (size_t i = 1; i < fire.trajectory.size(); ++i) {
-          QPointF pt = mapToRadar(currentMapName, fire.trajectory[i].first, fire.trajectory[i].second);
-          path.lineTo(pt);
+      if (m_overlaySettings.showTrajectories && !fire.trajectory.empty()) {
+        QPainterPath path;
+        QPointF startPt = mapToRadar(currentMapName, fire.trajectory[0].first, fire.trajectory[0].second);
+        path.moveTo(startPt);
+        for (size_t i = 1; i < fire.trajectory.size(); ++i)
+            path.lineTo(mapToRadar(currentMapName, fire.trajectory[i].first, fire.trajectory[i].second));
+        auto *pathItem = new QGraphicsPathItem(path);
+        QPen trajPen(QColor(255, 120, 60, 200));
+        trajPen.setCosmetic(true); trajPen.setWidth(2);
+        pathItem->setPen(trajPen); pathItem->setZValue(16);
+        scene->addItem(pathItem); m_trajectoryItems.append(pathItem);
       }
-      auto *pathItem = new QGraphicsPathItem(path);
-      QPen trajPen(QColor(255, 120, 60, 200));
-      trajPen.setCosmetic(true);
-      trajPen.setWidth(2);
-      trajPen.setStyle(Qt::SolidLine);
-      pathItem->setPen(trajPen);
-      pathItem->setZValue(16);
-      scene->addItem(pathItem);
-      m_trajectoryItems.append(pathItem);
     }
   }
 
-  // ── HE Grenades: blinking yellow fading circles ──
-  for (const auto &nade : frame.nades) {
-    QPointF center = mapToRadar(currentMapName, nade.x, nade.y);
-    QPointF edge = mapToRadar(currentMapName, nade.x + nadeRadiusUnits, nade.y);
-    double pixelRadius = std::abs(edge.x() - center.x());
-    if (pixelRadius < 3.0) pixelRadius = 16.0;
+  // ── HE Grenades ───────────────────────────────────────────────────────────
+  if (m_overlaySettings.showNades) {
+    for (const auto &nade : frame.nades) {
+      QPointF center = mapToRadar(currentMapName, nade.x, nade.y);
+      QPointF edge   = mapToRadar(currentMapName, nade.x + nadeRadiusUnits, nade.y);
+      double pixelRadius = std::abs(edge.x() - center.x());
+      if (pixelRadius < 3.0) pixelRadius = 16.0;
 
-    int ticksElapsed = std::max(0, frame.tick - nade.startTick);
-    double progress = std::min(1.0, (double)ticksElapsed / 128.0);
-    
-    int fillAlpha = 150 * (1.0 - progress);
-    int penAlpha = 200 * (1.0 - progress);
-    if ((ticksElapsed / 8) % 2 == 0) { // Blink
-        fillAlpha = std::min(255, fillAlpha + 50);
-        penAlpha = std::min(255, penAlpha + 50);
-    }
-    
-    auto *ellipse = new QGraphicsEllipseItem(
-        center.x() - pixelRadius, center.y() - pixelRadius,
-        pixelRadius * 2, pixelRadius * 2);
-    ellipse->setPen(QPen(QColor(255, 255, 0, penAlpha), 1.5));
-    ellipse->setBrush(QColor(255, 255, 0, fillAlpha));
-    ellipse->setZValue(15);
-    scene->addItem(ellipse);
-    m_nadeItems.append(ellipse);
-
-    if (!nade.trajectory.empty()) {
-      QPainterPath path;
-      QPointF startPt = mapToRadar(currentMapName, nade.trajectory[0].first, nade.trajectory[0].second);
-      path.moveTo(startPt);
-      for (size_t i = 1; i < nade.trajectory.size(); ++i) {
-          QPointF pt = mapToRadar(currentMapName, nade.trajectory[i].first, nade.trajectory[i].second);
-          path.lineTo(pt);
+      int ticksElapsed = std::max(0, frame.tick - nade.startTick);
+      double progress  = std::min(1.0, (double)ticksElapsed / 128.0);
+      int fillAlpha = static_cast<int>(150 * (1.0 - progress));
+      int penAlpha  = static_cast<int>(200 * (1.0 - progress));
+      if ((ticksElapsed / 8) % 2 == 0) {
+          fillAlpha = std::min(255, fillAlpha + 50);
+          penAlpha  = std::min(255, penAlpha  + 50);
       }
-      auto *pathItem = new QGraphicsPathItem(path);
-      QPen trajPen(QColor(255, 255, 0, penAlpha));
-      trajPen.setCosmetic(true);
-      trajPen.setWidth(2);
-      trajPen.setStyle(Qt::SolidLine);
-      pathItem->setPen(trajPen);
-      pathItem->setZValue(16);
-      scene->addItem(pathItem);
-      m_trajectoryItems.append(pathItem);
+      auto *ellipse = new QGraphicsEllipseItem(
+          center.x() - pixelRadius, center.y() - pixelRadius,
+          pixelRadius * 2, pixelRadius * 2);
+      ellipse->setPen(QPen(QColor(255, 255, 0, penAlpha), 1.5));
+      ellipse->setBrush(QColor(255, 255, 0, fillAlpha));
+      ellipse->setZValue(15);
+      scene->addItem(ellipse); m_nadeItems.append(ellipse);
+
+      if (m_overlaySettings.showTrajectories && !nade.trajectory.empty()) {
+        QPainterPath path;
+        QPointF startPt = mapToRadar(currentMapName, nade.trajectory[0].first, nade.trajectory[0].second);
+        path.moveTo(startPt);
+        for (size_t i = 1; i < nade.trajectory.size(); ++i)
+            path.lineTo(mapToRadar(currentMapName, nade.trajectory[i].first, nade.trajectory[i].second));
+        auto *pathItem = new QGraphicsPathItem(path);
+        QPen trajPen(QColor(255, 255, 0, penAlpha));
+        trajPen.setCosmetic(true); trajPen.setWidth(2);
+        pathItem->setPen(trajPen); pathItem->setZValue(16);
+        scene->addItem(pathItem); m_trajectoryItems.append(pathItem);
+      }
     }
   }
 
-  // ── Flashbangs: blinking bluish-white fading circles ──
-  for (const auto &flash : frame.flashes) {
-    QPointF center = mapToRadar(currentMapName, flash.x, flash.y);
-    QPointF edge = mapToRadar(currentMapName, flash.x + flashRadiusUnits, flash.y);
-    double pixelRadius = std::abs(edge.x() - center.x());
-    if (pixelRadius < 5.0) pixelRadius = 28.0;
+  // ── Flashbang circles ─────────────────────────────────────────────────────
+  if (m_overlaySettings.showFlashes) {
+    for (const auto &flash : frame.flashes) {
+      QPointF center = mapToRadar(currentMapName, flash.x, flash.y);
+      QPointF edge   = mapToRadar(currentMapName, flash.x + flashRadiusUnits, flash.y);
+      double pixelRadius = std::abs(edge.x() - center.x());
+      if (pixelRadius < 5.0) pixelRadius = 28.0;
 
-    int ticksElapsed = std::max(0, frame.tick - flash.startTick);
-    double progress = std::min(1.0, (double)ticksElapsed / 128.0);
-    
-    int fillAlpha = 50 * (1.0 - progress);
-    int penAlpha = 180 * (1.0 - progress);
-    if ((ticksElapsed / 8) % 2 == 0) { // Blink
-        fillAlpha = std::min(255, fillAlpha + 50);
-        penAlpha = std::min(255, penAlpha + 50);
-    }
-    
-    auto *ellipse = new QGraphicsEllipseItem(
-        center.x() - pixelRadius, center.y() - pixelRadius,
-        pixelRadius * 2, pixelRadius * 2);
-    ellipse->setPen(QPen(QColor(200, 220, 255, penAlpha), 1.5));
-    ellipse->setBrush(QColor(200, 220, 255, fillAlpha));
-    ellipse->setZValue(15);
-    scene->addItem(ellipse);
-    m_flashItems.append(ellipse);
-
-    if (!flash.trajectory.empty()) {
-      QPainterPath path;
-      QPointF startPt = mapToRadar(currentMapName, flash.trajectory[0].first, flash.trajectory[0].second);
-      path.moveTo(startPt);
-      for (size_t i = 1; i < flash.trajectory.size(); ++i) {
-          QPointF pt = mapToRadar(currentMapName, flash.trajectory[i].first, flash.trajectory[i].second);
-          path.lineTo(pt);
+      int ticksElapsed = std::max(0, frame.tick - flash.startTick);
+      double progress  = std::min(1.0, (double)ticksElapsed / 128.0);
+      int fillAlpha = static_cast<int>(50  * (1.0 - progress));
+      int penAlpha  = static_cast<int>(180 * (1.0 - progress));
+      if ((ticksElapsed / 8) % 2 == 0) {
+          fillAlpha = std::min(255, fillAlpha + 50);
+          penAlpha  = std::min(255, penAlpha  + 50);
       }
-      auto *pathItem = new QGraphicsPathItem(path);
-      QPen trajPen(QColor(200, 220, 255, penAlpha));
-      trajPen.setCosmetic(true);
-      trajPen.setWidth(2);
-      trajPen.setStyle(Qt::SolidLine);
-      pathItem->setPen(trajPen);
-      pathItem->setZValue(16);
-      scene->addItem(pathItem);
-      m_trajectoryItems.append(pathItem);
+      auto *ellipse = new QGraphicsEllipseItem(
+          center.x() - pixelRadius, center.y() - pixelRadius,
+          pixelRadius * 2, pixelRadius * 2);
+      ellipse->setPen(QPen(QColor(200, 220, 255, penAlpha), 1.5));
+      ellipse->setBrush(QColor(200, 220, 255, fillAlpha));
+      ellipse->setZValue(15);
+      scene->addItem(ellipse); m_flashItems.append(ellipse);
+
+      if (m_overlaySettings.showTrajectories && !flash.trajectory.empty()) {
+        QPainterPath path;
+        QPointF startPt = mapToRadar(currentMapName, flash.trajectory[0].first, flash.trajectory[0].second);
+        path.moveTo(startPt);
+        for (size_t i = 1; i < flash.trajectory.size(); ++i)
+            path.lineTo(mapToRadar(currentMapName, flash.trajectory[i].first, flash.trajectory[i].second));
+        auto *pathItem = new QGraphicsPathItem(path);
+        QPen trajPen(QColor(200, 220, 255, penAlpha));
+        trajPen.setCosmetic(true); trajPen.setWidth(2);
+        pathItem->setPen(trajPen); pathItem->setZValue(16);
+        scene->addItem(pathItem); m_trajectoryItems.append(pathItem);
+      }
     }
   }
+
+  // ── Visibility-polygon occlusion layer ────────────────────────────────────
+  if (m_occlusionRenderer) {
+    FrameData occlusionFrame = frame;
+    if (!m_overlaySettings.showFlashOcclusion) occlusionFrame.flashes.clear();
+    if (!m_overlaySettings.showSmokeOcclusion) occlusionFrame.smokes.clear();
+    m_occlusionRenderer->updateOcclusion(occlusionFrame, currentMapName);
+  }
+}
+
+void MapGraphicsView::setOverlaySettings(const OverlaySettings &settings) {
+    m_overlaySettings = settings;
 }
 
 void MapGraphicsView::wheelEvent(QWheelEvent *event) {

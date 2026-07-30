@@ -58,6 +58,15 @@ set(UI_SOURCES
     src/ui/HeatmapGraphicsItem.h
     src/ui/HeatmapGraphicsItem.cpp
     src/ui/MatchStatsWidget.cpp
+    src/ui/TimelineEventsWidget.h
+    src/ui/TimelineEventsWidget.cpp
+    # ── 2D Flashbang & Smoke Occlusion system ──────────────────────────────────
+    src/ui/VisibilityPolygon.h
+    src/ui/VisibilityPolygon.cpp
+    src/ui/OcclusionRenderer.h
+    src/ui/OcclusionRenderer.cpp
+    src/ui/OverlaySettings.h
+    src/ui/OverlaySettings.cpp
 )
 
 list(APPEND PROJECT_SOURCES ${UI_SOURCES})

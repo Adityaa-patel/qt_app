@@ -13,6 +13,8 @@
 #include "ui/PlayerInfoWidget.h"
 #include "ui/MatchesFilterWidget.h"
 #include "ui/MatchStatsWidget.h"
+#include "ui/TimelineEventsWidget.h"
+#include "ui/OverlaySettings.h"
 
 class MainWindow : public QMainWindow {
     Q_OBJECT
@@ -32,6 +34,7 @@ private slots:
     void onAnalyticsCompleted(const QVector<PlayerFrameData> &spatialPoints);
     void onAnalyticsProgress(int percent);
     void onAnalyticsFailed(const QString &error);
+    void onOverlaySettingsChanged(const OverlaySettings &settings);
 
 private:
     void createMenuBar();
@@ -46,6 +49,7 @@ private:
     QTabWidget *m_infoTabWidget;
     PlayerInfoWidget *m_playerInfoWidget;
     MatchStatsWidget *m_matchStatsWidget;
+    TimelineEventsWidget *m_timelineTabWidget;
     
     QWidget *m_centralWidget;
     QSplitter *m_mainSplitter;
@@ -59,6 +63,8 @@ private:
     QTimer *m_extractionAnimTimer = nullptr;
     int m_extractionDotCount = 0;
     QString m_extractionLastLine;
+    QString m_currentCsvPath;
+    OverlaySettingsPanel *m_overlaySettingsPanel = nullptr;
 };
 
 #endif // MAINWINDOW_H

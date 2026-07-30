@@ -13,6 +13,8 @@
 #include <QWheelEvent>
 #include <QMouseEvent>
 #include "../models/framedata.h"
+#include "OcclusionRenderer.h"
+#include "OverlaySettings.h"
 
 class HeatmapGraphicsItem;
 class PlayerGraphicsItem;
@@ -32,6 +34,9 @@ public:
     void clearHeatmap();
     void clearPlayers();
     void updateGrenades(const FrameData &frame);
+
+    /** Apply new overlay visibility flags — takes effect on the next updateGrenades / updatePlayers call. */
+    void setOverlaySettings(const OverlaySettings& settings);
 
 signals:
     void playerClicked(qint64 steamID);
@@ -60,6 +65,12 @@ private:
     QString currentMapName;
     bool currentIsUpperView;
     QImage m_mapMask;
+
+    // Occlusion system
+    OcclusionRenderer* m_occlusionRenderer = nullptr;
+
+    // Overlay visibility settings
+    OverlaySettings m_overlaySettings;
 
     double getAimLineLength(const QPointF& startPos, double angleRad);
 

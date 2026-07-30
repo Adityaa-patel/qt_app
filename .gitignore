@@ -44,3 +44,9 @@ CMakeLists.txt.user
 # Temporary Test Binaries
 test_heatmap
 test_heatmap_math
+
+# Downloaded data & scratch files
+downloaded_files/
+match_events.csv
+links.txt
+vrs_top30_scraper/

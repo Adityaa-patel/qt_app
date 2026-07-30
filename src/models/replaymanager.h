@@ -22,6 +22,10 @@ public:
     void seekToTick(int tick);
     void nextFrame();
     void previousFrame();
+    void seekToMatchTick(int matchTick);
+    
+    int getStartMatchTick() const;
+    int getEndMatchTick() const;
     
     double getPlaybackSpeed() const { return m_playbackSpeed; }
     void setPlaybackSpeed(double speed);
